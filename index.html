@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>杭电IP一键生成器 · 校园文创原型</title>
+<style>
+/* SECTION: reset */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:#0B1020;color:#F5F7FA;
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",system-ui,sans-serif;
+  font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(120% 80% at 85% -10%,rgba(225,75,75,.16),transparent 60%),
+                   radial-gradient(90% 70% at 0% 105%,rgba(61,111,180,.20),transparent 60%);
+  background-attachment:fixed;
+}
+h1,h2,h3,p{margin:0}
+button,input,select{font-family:inherit;color:inherit}
+:focus-visible{outline:2px solid #F1786E;outline-offset:2px}
+
+/* SECTION: layout */
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px 56px}
+.top{max-width:1240px;margin:0 auto;padding:22px 16px 10px;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end;justify-content:space-between}
+.brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+.brand h1{font-size:clamp(21px,4.4vw,30px);letter-spacing:-.3px}
+.brand .hl{color:#F1786E}
+.tag-demo{font-size:12px;color:#F1786E;border:1px solid rgba(225,75,75,.45);border-radius:999px;padding:3px 10px}
+.top .sub{color:#7D8AA6;font-size:13px;max-width:44ch}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:18px;align-items:start}
+@media (max-width:960px){.cols{grid-template-columns:minmax(0,1fr)}}
+
+/* SECTION: cards */
+.card{background:rgba(18,26,49,.72);border:1px solid #2A3550;border-radius:14px;padding:18px 18px 20px;margin-bottom:18px}
+.card h2{font-size:14px;letter-spacing:1.4px;color:#6E9BD8;font-weight:600;margin-bottom:4px}
+.card .desc{font-size:13px;color:#7D8AA6;margin-bottom:14px}
+.hr{height:1px;background:#1B2440;border:0;margin:16px 0}
+
+/* SECTION: controls */
+.field{margin-bottom:16px}
+.field > label{display:block;font-size:13px;color:#A7B2C7;margin-bottom:7px}
+.inp{width:100%;font-size:16px;background:#0B1020;border:1px solid #2A3550;border-radius:10px;padding:11px 12px;min-height:44px}
+.inp::placeholder{color:#5E6A85}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:14px;background:#0B1020;border:1px solid #2A3550;border-radius:999px;padding:8px 13px;min-height:40px;cursor:pointer;color:#A7B2C7}
+.chip[aria-pressed="true"]{border-color:#E14B4B;color:#F5F7FA;background:rgba(225,75,75,.14)}
+.chip.mini{min-height:36px;padding:6px 11px;font-size:13px}
+.palette-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.pal{display:flex;align-items:center;gap:9px;text-align:left;background:#0B1020;border:1px solid #2A3550;border-radius:10px;padding:9px 10px;cursor:pointer;min-height:48px}
+.pal[aria-pressed="true"]{border-color:#6E9BD8;background:rgba(61,111,180,.16)}
+.pal .sw{width:26px;height:26px;border-radius:6px;flex:0 0 auto;border:1px solid rgba(245,247,250,.18)}
+.pal .nm{font-size:14px;line-height:1.3}
+.pal .nm small{display:block;font-size:11px;color:#7D8AA6;letter-spacing:.3px}
+.pal{position:relative}
+.pal .ord{position:absolute;top:6px;right:8px;min-width:20px;height:20px;line-height:20px;
+  border-radius:999px;font-size:11px;font-weight:700;text-align:center;padding:0 5px}
+.pal[aria-pressed="true"] .ord{background:#E14B4B;color:#0B1020}
+.pal:not([aria-pressed="true"]) .ord{background:#1B2440;color:#7D8AA6}
+.btn-gen{width:100%;min-height:52px;font-size:17px;font-weight:700;color:#0B1020;background:#E14B4B;border:0;border-radius:12px;cursor:pointer;letter-spacing:.5px}
+.btn-gen[disabled]{opacity:.55;cursor:progress}
+.btn-ghost{background:#0B1020;border:1px solid #2A3550;border-radius:10px;color:#A7B2C7;font-size:14px;padding:9px 13px;min-height:42px;cursor:pointer}
+.btn-ghost:hover{border-color:#6E9BD8;color:#F5F7FA}
+.prog{height:4px;background:#1B2440;border-radius:99px;overflow:hidden;margin-top:12px}
+.prog > i{display:block;height:100%;width:0;background:#E14B4B;transition:width .28s linear}
+.hint{font-size:12.5px;color:#7D8AA6;margin-top:9px}
+.hint.bad{color:#F1786E}
+
+/* SECTION: stage */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tab{font-size:14px;background:#0B1020;border:1px solid #2A3550;border-radius:9px;padding:9px 14px;min-height:42px;cursor:pointer;color:#A7B2C7}
+.tab[aria-selected="true"]{border-color:#E14B4B;color:#F5F7FA;background:rgba(225,75,75,.13)}
+.stage-art{position:relative;width:100%;max-width:430px;margin:0 auto;aspect-ratio:300/340}
+.carrier{position:absolute;inset:0;width:100%;height:100%;display:none}
+.stage-art[data-carrier="tshirt"][data-face="front"] .carrier[data-carrier="tshirt"]{display:block}
+.stage-art[data-carrier="tote"][data-face="front"]    .carrier[data-carrier="tote"]{display:block}
+.stage-art[data-carrier="poster"]  .carrier[data-carrier="poster"]{display:block}
+.stage-art[data-carrier="badge"]   .carrier[data-carrier="badge"]{display:block}
+.print-area{position:absolute;aspect-ratio:1;overflow:hidden;border:1px dashed rgba(110,155,216,.62);border-radius:4px}
+.print-area canvas{display:block;width:100%;height:100%}
+.stage-art[data-carrier="tshirt"] .print-area{left:33.5%;top:28%;width:33%}
+.stage-art[data-carrier="tote"]   .print-area{left:28.5%;top:41%;width:43.5%}
+.stage-art[data-carrier="poster"] .print-area{left:24%;top:15%;width:52%;border-radius:2px}
+.stage-art[data-carrier="badge"]  .print-area{left:28.3%;top:31.6%;width:43.4%;border-radius:50%;border-color:rgba(225,75,75,.6)}
+.stage-art[data-carrier="tshirt"][data-face="back"] .print-area{left:30%;top:23%;width:40%}
+.stage-art[data-carrier="tote"][data-face="back"]   .print-area{left:25%;top:37%;width:50%}
+.stage-art[data-face="back"] .print-area{border-color:rgba(225,75,75,.55)}
+.stage-art[data-carrier="tshirt"][data-face="back"] .carrier[data-slot="tshirt-back"]{display:block}
+.stage-art[data-carrier="tote"][data-face="back"]   .carrier[data-slot="tote-back"]{display:block}
+.facenote{font-size:12.5px;color:#7D8AA6;margin:-6px 0 12px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.meta div{background:#0B1020;border:1px solid #1B2440;border-radius:10px;padding:9px 11px}
+.meta dt{font-size:11.5px;color:#7D8AA6;letter-spacing:.8px;margin:0}
+.meta dd{margin:3px 0 0;font-size:14.5px;color:#F5F7FA;word-break:break-word}
+.ip-name{font-size:clamp(18px,3.4vw,23px);font-weight:700;margin-bottom:2px}
+.ip-name em{font-style:normal;color:#F1786E}
+.empty{color:#7D8AA6;font-size:14px;text-align:center;padding:26px 8px}
+.exp-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.sel{min-height:44px;font-size:15px;background:#0B1020;border:1px solid #2A3550;border-radius:10px;padding:8px 10px}
+.btn-dl{min-height:44px;font-size:15px;font-weight:700;background:#F1786E;color:#0B1020;border:0;border-radius:10px;padding:0 16px;cursor:pointer}
+
+/* SECTION: gates */
+.gates{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.gate{background:#0B1020;border:1px solid #1B2440;border-left:3px solid #2A3550;border-radius:10px;padding:12px 13px}
+.gate b{font-size:14.5px;display:block}
+.gate span{font-size:12.5px;color:#7D8AA6}
+.gate[data-state="ok"]{border-left-color:#6E9BD8}
+.gate[data-state="run"]{border-left-color:#E14B4B}
+.gate[data-state="bad"]{border-left-color:#E14B4B;background:rgba(225,75,75,.1)}
+
+/* SECTION: ledger */
+.tbl-scroll{overflow-x:auto;border:1px solid #1B2440;border-radius:10px}
+table{width:100%;border-collapse:collapse;min-width:620px}
+th,td{font-size:13px;text-align:left;padding:9px 11px;border-bottom:1px solid #1B2440;vertical-align:top}
+th{color:#6E9BD8;font-weight:600;background:#121A31;position:sticky;top:0}
+td.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#A7B2C7;word-break:break-all}
+.row-acts{display:flex;gap:6px}
+.lg-empty{font-size:13.5px;color:#7D8AA6;padding:14px}
+.foot{max-width:1240px;margin:0 auto;padding:8px 16px 40px;font-size:12.5px;color:#5E6A85}
+.foot b{color:#7D8AA6}
+</style>
+</head>
+<body>
+
+<!-- SECTION: header -->
+<header class="top">
+  <div>
+    <div class="brand">
+      <h1>杭电专属IP衍生品<span class="hl">「一键生成器」</span></h1>
+      <span class="tag-demo">本地原型演示</span>
+    </div>
+    <p class="sub">输入场合 → 选校色 → 挑意象 → 定主图案 → 定图案形式 → 生成原创形象 → 套载体预览 → 导出印刷稿。图形由浏览器本地算法生成，接入扣子工作流与通义万相后由模型出图，流程与页面不变。</p>
+  </div>
+  <div class="chips">
+    <button class="btn-ghost" id="btn-demo" type="button">载入示例</button>
+    <button class="btn-ghost" id="btn-reset" type="button">清空重填</button>
+  </div>
+</header>
+
+<main class="wrap">
+<div class="cols">
+
+  <!-- SECTION: control -->
+  <div>
+    <section class="card">
+      <h2>STEP 01 · 说场合</h2>
+      <p class="desc">先说清楚这场活动是什么，系统把它扩写成受控提示词。</p>
+      <div class="field">
+        <label for="kw">场合关键词（也可自己写）</label>
+        <input class="inp" id="kw" type="text" placeholder="例如：校运会、迎新晚会、社团纳新" autocomplete="off">
+      </div>
+      <div class="chips" id="scene-chips"></div>
+      <p class="hint" id="hint-word">提示：写第三方 IP 名称会被闸门一拦下。</p>
+      <hr class="hr">
+      <h2>STEP 02 · 选校色</h2>
+      <p class="desc">色板只放有出处的口径与明确标注的辅助扩展色，不接受自己填色值。最多勾 3 组：第 1 组定主色，第 2 组做撞色，第 3 组做点缀。</p>
+      <div class="palette-grid" id="palette-grid"></div>
+      <p class="hint" id="pal-note"></p>
+      <hr class="hr">
+      <h2>STEP 03 · 挑意象</h2>
+      <p class="desc">可多选，留空则由系统按场合自动搭配。「校标轮廓」为校标同源衍生元素，正式送印前需校方审批。</p>
+      <div class="chips" id="motif-chips"></div>
+      <hr class="hr">
+      <h2>STEP 03 · 专业元素</h2>
+      <p class="desc" id="major-note">可多选，围绕主图案排一圈学院符号；不选则不出。</p>
+      <div class="chips" id="major-chips"></div>
+      <hr class="hr">
+      <h2>STEP 04 · 主图案类型</h2>
+      <p class="desc" id="main-desc">浪潮小精灵 · 拟人角色，e 形天线 + 场景道具 + 头饰</p>
+      <div class="chips" id="main-chips"></div>
+      <hr class="hr">
+      <h2>STEP 05 · 图案形式</h2>
+      <p class="desc" id="form-desc">纹章徽章 · 双环校标母题 + 主图案居中</p>
+      <div class="chips" id="form-chips"></div>
+    </section>
+
+    <section class="card">
+      <h2>STEP 06 · 生成</h2>
+      <button class="btn-gen" id="btn-gen" type="button">一键生成原创形象</button>
+      <div class="prog"><i id="prog-bar"></i></div>
+      <p class="hint" id="hint-stage">等待输入。整条链路目标：60 秒内返回 4 张候选。</p>
+      <div class="exp-row">
+        <button class="btn-ghost" id="btn-reroll" type="button" disabled>换一组候选</button>
+        <span class="hint" id="hint-seed" style="margin:0">随机种子：未生成</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- SECTION: stage -->
+  <div>
+    <section class="card">
+      <h2>STEP 07 · 套载体</h2>
+      <p class="desc">同一套形象按载体规则自动贴合：胸前小图 / 满版 / 单色烫印。</p>
+      <div class="tabs" id="carrier-tabs" role="tablist"></div>
+      <div id="playout-box" style="display:none">
+        <hr class="hr">
+        <h2>海报版式</h2>
+        <p class="desc" id="playout-note">单图居中 · 整块主视觉，留白最多</p>
+        <div class="chips" id="playout-chips"></div>
+      </div>
+      <div class="tabs" id="face-tabs" role="tablist"></div>
+      <div id="back-box" style="display:none">
+        <hr class="hr">
+        <h2>背面图案</h2>
+        <p class="desc" id="back-note"></p>
+        <div class="chips" id="back-main-chips"></div>
+        <div class="chips" id="back-layout-chips" style="margin-top:8px"></div>
+      </div>
+      <p class="facenote" id="face-note">衣服与帆布袋支持背面；海报与徽章为单面。</p>
+
+      <div class="stage-art" id="stage" data-carrier="tshirt" data-face="front">
+        <svg class="carrier" data-carrier="tshirt" viewBox="0 0 300 340" aria-hidden="true">
+          <path d="M105,52 L62,62 L18,112 L58,142 L76,122 L76,322 L224,322 L224,122 L242,142 L282,112 L238,62 L195,52 Q150,88 105,52 Z" fill="#121A31" stroke="#3D6FB4" stroke-width="2"/>
+          <path d="M105,52 Q150,88 195,52" fill="none" stroke="#3D6FB4" stroke-width="2"/>
+          <line x1="76" y1="300" x2="224" y2="300" stroke="#1F2B48" stroke-width="1.5" stroke-dasharray="4 4"/>
+        </svg>
+        <svg class="carrier" data-carrier="tote" viewBox="0 0 300 340" aria-hidden="true">
+          <path d="M104,112 Q104,58 150,58 Q196,58 196,112" fill="none" stroke="#3D6FB4" stroke-width="7" stroke-linecap="round"/>
+          <rect x="62" y="108" width="176" height="196" rx="6" fill="#1B2440" stroke="#3D6FB4" stroke-width="2"/>
+          <rect x="62" y="108" width="176" height="14" fill="#141D33" stroke="#3D6FB4" stroke-width="1.5"/>
+          <line x1="70" y1="296" x2="230" y2="296" stroke="#26324F" stroke-width="1.5" stroke-dasharray="5 4"/>
+        </svg>
+        <svg class="carrier" data-slot="tshirt-back" viewBox="0 0 300 340" aria-hidden="true">
+          <path d="M105,54 L62,62 L18,112 L58,142 L76,122 L76,322 L224,322 L224,122 L242,142 L282,112 L238,62 L195,54 Q150,68 105,54 Z" fill="#121A31" stroke="#E14B4B" stroke-width="2"/>
+          <path d="M105,54 Q150,68 195,54" fill="none" stroke="#E14B4B" stroke-width="2"/>
+          <line x1="76" y1="126" x2="224" y2="126" stroke="#1F2B48" stroke-width="1.2" stroke-dasharray="4 4"/>
+          <line x1="76" y1="300" x2="224" y2="300" stroke="#1F2B48" stroke-width="1.5" stroke-dasharray="4 4"/>
+        </svg>
+        <svg class="carrier" data-slot="tote-back" viewBox="0 0 300 340" aria-hidden="true">
+          <path d="M104,112 Q104,58 150,58 Q196,58 196,112" fill="none" stroke="#3D6FB4" stroke-width="7" stroke-linecap="round" opacity="0.45"/>
+          <rect x="62" y="108" width="176" height="196" rx="6" fill="#1B2440" stroke="#E14B4B" stroke-width="2"/>
+          <rect x="62" y="290" width="176" height="14" fill="#141D33" stroke="#3D6FB4" stroke-width="1.5"/>
+          <line x1="70" y1="118" x2="230" y2="118" stroke="#26324F" stroke-width="1.5" stroke-dasharray="5 4"/>
+        </svg>
+        <svg class="carrier" data-carrier="poster" viewBox="0 0 300 340" aria-hidden="true">
+          <rect x="52" y="26" width="196" height="296" rx="4" fill="#121A31" stroke="#3D6FB4" stroke-width="2"/>
+          <rect x="66" y="40" width="168" height="268" fill="none" stroke="#223053" stroke-width="1.2" stroke-dasharray="5 4"/>
+          <rect x="132" y="14" width="36" height="14" rx="3" fill="#2A3550"/>
+        </svg>
+        <svg class="carrier" data-carrier="badge" viewBox="0 0 300 340" aria-hidden="true">
+          <circle cx="150" cy="168" r="102" fill="#121A31" stroke="#E14B4B" stroke-width="2"/>
+          <circle cx="150" cy="168" r="88" fill="none" stroke="#2A3550" stroke-width="1.2" stroke-dasharray="3 4"/>
+          <path d="M96,272 Q150,300 204,272" fill="none" stroke="#3D6FB4" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+        <div class="print-area"><canvas id="art" width="900" height="900"></canvas></div>
+      </div>
+
+      <p class="ip-name" id="ip-name">还没有生成结果</p>
+      <p class="empty" id="stage-empty">左边填好场合、校色、主图案与形式，点「一键生成原创形象」，这里会出现可送印的设计。</p>
+
+      <dl class="meta">
+        <div><dt>本次提示词摘要</dt><dd id="m-prompt">—</dd></div>
+        <div><dt>生成模型（预留）</dt><dd id="m-model">通义万相 wan2.6-t2i</dd></div>
+        <div><dt>耗时</dt><dd id="m-cost">—</dd></div>
+        <div><dt>印刷规格</dt><dd id="m-spec">—</dd></div>
+      </dl>
+
+      <hr class="hr">
+      <h2>图案位置与大小</h2>
+      <p class="desc" id="tf-note">位移 0 / 0，缩放 100%。调节只作用于当前这一面。</p>
+      <div class="exp-row">
+        <label for="tf-x" style="font-size:14px;color:#A7B2C7">左右</label>
+        <input type="range" id="tf-x" min="-40" max="40" value="0" style="flex:1;min-width:120px">
+        <label for="tf-y" style="font-size:14px;color:#A7B2C7">上下</label>
+        <input type="range" id="tf-y" min="-40" max="40" value="0" style="flex:1;min-width:120px">
+        <label for="tf-s" style="font-size:14px;color:#A7B2C7">大小</label>
+        <input type="range" id="tf-s" min="50" max="160" value="100" style="flex:1;min-width:120px">
+        <button class="btn-ghost" id="tf-reset" type="button">复位</button>
+      </div>
+      <div class="exp-row">
+        <label for="dpi" style="font-size:14px;color:#A7B2C7">导出尺寸</label>
+        <select class="sel" id="dpi">
+          <option value="1024">1024 px · 效果预览</option>
+          <option value="1500">1500 px · 文化衫送印</option>
+          <option value="1200">1200 px · 帆布袋送印</option>
+          <option value="800">800 px · 徽章送印</option>
+        </select>
+        <button class="btn-dl" id="btn-dl" type="button" disabled>导出正面 PNG</button>
+        <button class="btn-dl" id="btn-dl-back" type="button" disabled>导出背面 PNG</button>
+        <button class="btn-ghost" id="btn-dl-both" type="button" disabled>导出正反面套图</button>
+      </div>
+      <p class="hint">导出的印刷稿自带出血线、裁切标记与种子信息，方便与印刷方对稿，也方便复现。</p>
+    </section>
+  </div>
+</div>
+
+<!-- SECTION: gates -->
+<section class="card">
+  <h2>不侵权闸门</h2>
+  <p class="desc">三道闸门对应方案里的合规设计，每次生成都会依次过一遍并留痕。</p>
+  <div class="gates">
+    <div class="gate" id="gate1" data-state="idle"><b>闸门一 · 生成前受控提示词</b><span id="gate1-t">待触发</span></div>
+    <div class="gate" id="gate2" data-state="idle"><b>闸门二 · 生成中内容审核</b><span id="gate2-t">待触发</span></div>
+    <div class="gate" id="gate3" data-state="idle"><b>闸门三 · 生成后留存台账</b><span id="gate3-t">待触发</span></div>
+  </div>
+</section>
+
+<!-- SECTION: ledger -->
+<section class="card">
+  <h2>生成台账</h2>
+  <p class="desc">记录存在当前浏览器本机，不上传；可导出 JSON 交给社团或印刷方备查。</p>
+  <div class="tbl-scroll">
+    <table>
+      <thead><tr><th style="width:150px">时间</th><th>提示词摘要</th><th style="width:80px">种子</th><th style="width:120px">操作</th></tr></thead>
+      <tbody id="ledger-body"></tbody>
+    </table>
+  </div>
+  <p class="lg-empty" id="lg-empty">还没有记录。生成一次就会出现在这里。</p>
+  <div class="exp-row">
+    <button class="btn-ghost" id="btn-export-ledger" type="button">导出台账 JSON</button>
+    <button class="btn-ghost" id="btn-clear-ledger" type="button">清空本机记录</button>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p><b>关于口径：</b>学校标准色为「杭电蓝」，页面里的红色取校方发布的校训主题色「守正求新红」，不新造校色。所有形象均为算法生成的原创图形，不模仿任何第三方 IP；校名、校标版权归学校所有，正式使用需走校方审批。</p>
+  <p><b>关于校标元素：</b>「校标纹章」主图案与「校标轮廓」意象画的都是双环套形、由字母 e 演变成的浪潮造型、1956 这些同源符号的原创演绎，不是校徽原图复刻；印上文化衫或海报对外发放前，请先取得学校宣传归口部门的书面授权。</p>
+  <p><b>关于演示：</b>本版用浏览器本地算法模拟出图，用于验证流程与交互；接扣子工作流 + 通义万相 API 后，仅把生成环节替换为模型返回图，其余提示词拼装、载体贴合、台账留存逻辑可直接复用。</p>
+</footer>
+
+<!-- SECTION: template -->
+<template id="tpl-row">
+  <tr><td class="mono" data-f="t"></td><td class="mono" data-f="p"></td><td class="mono" data-f="s"></td>
+      <td><div class="row-acts"><button class="btn-ghost" data-a="use" type="button">复用</button><button class="btn-ghost" data-a="del" type="button">删</button></div></td></tr>
+</template>
+
+<script>
+/* SECTION: data */
+"use strict";
+var PALETTES = [
+  { key:"hdu",  name:"杭电蓝",       note:"学校标准色",       main:"#3D6FB4", aux:"#9CC0EA", deep:"#101C33" },
+  { key:"luxing",name:"笃学力行蓝",  note:"校方主题色口径",   main:"#2B4C7E", aux:"#7FA8D8", deep:"#0E1728" },
+  { key:"shouzheng",name:"守正求新红",note:"校方主题色口径",  main:"#E14B4B", aux:"#F6C6C1", deep:"#28131A" },
+  { key:"tech",  name:"科技蓝+守正红",note:"70 周年标识口径", main:"#2F6FD0", aux:"#E14B4B", deep:"#101A2E" },
+  { key:"cyan",  name:"月雅湖青",     note:"辅助扩展色",       main:"#2E7D74", aux:"#A8DCD4", deep:"#0E211F" },
+  { key:"gold",  name:"香槟金",       note:"辅助扩展 · 烫金工艺", main:"#B8925A", aux:"#F0DCB4", deep:"#241C10" },
+  { key:"graph", name:"石墨灰",       note:"辅助扩展 · 中性百搭", main:"#4A5568", aux:"#B6BECB", deep:"#141821" },
+  { key:"sunset",name:"落霞橙",       note:"辅助扩展 · 活力场",   main:"#E07A3F", aux:"#FFD3AE", deep:"#2A1508" },
+  { key:"paper", name:"宣纸米白",     note:"辅助扩展 · 浅色底",   main:"#8C5A4A", aux:"#B8874A", deep:"#F5EEDD", light:true, ink:"#1A2233" }
+];
+var SCENES = [
+  { key:"yun",  label:"校运会",     ip:"潮小跃", hold:"torch",  hat:"band",   bg:"track" },
+  { key:"ying", label:"迎新晚会",   ip:"潮小迎", hold:"flag",   hat:"light",  bg:"stage" },
+  { key:"she",  label:"社团纳新",   ip:"潮小纳", hold:"board",  hat:"none",   bg:"booth" },
+  { key:"xiao", label:"校庆市集",   ip:"潮小秩", hold:"lantern",hat:"leaf",   bg:"gate"  },
+  { key:"biye", label:"毕业季",     ip:"潮小业", hold:"diplo",  hat:"cap",    bg:"lib"   },
+  { key:"ye",   label:"图书馆之夜", ip:"潮小阅", hold:"book",   hat:"none",   bg:"lib"   }
+];
+var MOTIFS = [
+  { key:"crest", label:"校标轮廓" },
+  { key:"wave",  label:"e 浪潮" },
+  { key:"y956",  label:"1956" },
+  { key:"moto",  label:"校训八字" },
+  { key:"views", label:"杭电十景" },
+  { key:"circuit",label:"芯片电路" },
+  { key:"spark", label:"星火" },
+  { key:"corner", label:"校徽角标" }
+];
+/* SECTION: mains — 主图案类型 */
+var MAINS = [
+  { key:"char",  label:"浪潮小精灵", note:"拟人角色，e 形天线 + 场景道具 + 头饰" },
+  { key:"crest", label:"校标纹章",   note:"双环 + e 浪潮 + 1956，正式纪念款" },
+  { key:"seal",  label:"国潮印章",   note:"方印 + 潮字 + 回纹边，适合纸袋与贺卡" },
+  { key:"chip",  label:"电路徽记",   note:"芯片本体 + 引脚 + 走线，工科感最强" },
+  { key:"wave",  label:"声波年轮",   note:"波形柱 + 大数字，适合晚会与音乐节" },
+  { key:"crestFull", label:"校徽全版式", note:"双环 + 环上中英文校名 + e 浪潮 + 1956（校方标识，需审批）" },
+  { key:"shield",  label:"学院盾徽",   note:"盾牌 + 横幅 + 缩写，院系与竞赛队适用" },
+  { key:"monogram",label:"HDU 字母标", note:"八边形 + 大字母组合，最简洁的现代款" },
+  { key:"landmark",label:"校园地标",   note:"拱门 + 石柱 + 碟形馆剪影，纪念款" },
+  { key:"tide",    label:"钱塘潮纹",   note:"多重潮纹环绕留白，适合满版与包装" }
+];
+/* SECTION: majors — 杭电专业学院元素（符号为原创几何图形） */
+var MAJORS = [
+  { key:"ic",    name:"集成电路",     note:"芯片封装 + 引脚" },
+  { key:"cs",    name:"计算机",       note:"代码括号 </>" },
+  { key:"ai",    name:"人工智能",     note:"神经网络节点" },
+  { key:"comm",  name:"通信工程",     note:"信号塔与电波" },
+  { key:"me",    name:"机电控制",     note:"齿轮与机械臂" },
+  { key:"math",  name:"数理",         note:"积分号与 π" },
+  { key:"bus",   name:"经济管理",     note:"增长柱线与折线" },
+  { key:"art",   name:"设计艺术",     note:"画笔与调色点" },
+  { key:"se",    name:"软件工程",     note:"层叠模块" },
+  { key:"sec",   name:"网络安全",     note:"盾牌与锁孔" },
+  { key:"auto",  name:"自动化",       note:"闭环回路" },
+  { key:"mat",   name:"材料化工",     note:"晶格六边形" }
+];
+
+/* SECTION: forms — 图案形式 */
+var FORMS = [
+  { key:"emblem", label:"纹章徽章", note:"双环校标母题 + 主图案居中" },
+  { key:"scene",  label:"满版场景", note:"主图放大偏右，左侧竖排字" },
+  { key:"pop",    label:"撞色波普", note:"斜切色块 + 粗环 + 描边字" },
+  { key:"mono",   label:"单色烫印", note:"去色阶，只留一种墨色" }
+];
+var CARRIERS = [
+  { key:"tshirt",label:"文化衫",   mono:false, spec:"胸前 28×28 cm · 300dpi · 含出血" },
+  { key:"tote",  label:"帆布袋",   mono:false, spec:"满版 30×35 cm · 300dpi · 含出血" },
+  { key:"poster",label:"海报",     mono:false, single:true, spec:"A2 竖版 · 300dpi · 含出血" },
+  { key:"badge", label:"徽章",     mono:true,  single:true, spec:"直径 5.8 cm · 单色烫印" }
+];
+var BLOCK_WORDS = ["米老鼠","米奇","迪士尼","皮卡丘","宝可梦","哈利波特","漫威","蜘蛛侠","奥特曼","火影","名侦探柯南","三丽鸥","凯蒂猫","星巴克","耐克","阿迪达斯","乐高","熊出没","喜羊羊","冰墩墩","LINE FRIENDS","chiikawa","吉伊卡哇"];
+var STORE_KEY = "hdu_ip…r_v1";
+
+/* SECTION: rng */
+function rngOf(seed){
+  var a = seed >>> 0;
+  return function(){
+    a = (a + 0x6D2B79F5) >>> 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hashStr(s){
+  var h = 2166136261;
+  for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function pick(rng, arr){ return arr[Math.floor(rng() * arr.length) % arr.length]; }
+
+/* SECTION: art — 图案由 canvas 现场绘制，预览与导出共用 */
+function drawArt(ctx, size, o){
+  var rng = rngOf(o.seed);
+  var form = o.form || "emblem";
+  var mk = o.main || "char";
+  var mainText = o.mainText || "潮";
+  var pm = o.pal.main, pa = o.pal.aux, deep = o.pal.deep, mono = (!!o.mono) || form === "mono";
+  var c2 = o.c2 || pa, c3 = o.c3 || pa;
+  var light = !!o.pal.light;
+  var txt = mono ? pm : (o.pal.ink || "#F5F7FA");
+  var soft = light ? "#DCD2BC" : "#16223B";
+  var veil = light ? "rgba(255,255,255,.20)" : "rgba(11,16,32,.26)";
+  var S = size, u = S / 100;
+  function C(c){ return mono ? pm : c; }
+
+  ctx.clearRect(0, 0, S, S);
+  ctx.save();
+  var sc0 = Math.max(.4, Math.min(1.8, (o.scale || 100) / 100));
+  ctx.translate(S/2 + (o.dx || 0) / 100 * S, S/2 + (o.dy || 0) / 100 * S);
+  ctx.scale(sc0, sc0);
+  ctx.translate(-S/2, -S/2);
+
+  /* 底板：随图案形式分叉 */
+  if (form === "pop"){
+    ctx.fillStyle = mono ? "#FFFFFF" : deep; ctx.fillRect(0, 0, S, S);
+    ctx.fillStyle = C(pm);
+    ctx.beginPath(); ctx.moveTo(0, S); ctx.lineTo(S, 0); ctx.lineTo(S, S); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = .8; ctx.fillStyle = C(c2);
+    ctx.beginPath(); ctx.moveTo(0, S*.92); ctx.lineTo(S*.52, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = veil; ctx.fillRect(0, 0, S, S);
+  } else {
+    var g = ctx.createLinearGradient(0, 0, S, S);
+    g.addColorStop(0, mono ? "#FFFFFF" : deep);
+    g.addColorStop(1, mono ? "#FFFFFF" : "#0B1020");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+  }
+
+  /* 版式母题：满版走方框，其余走校标同源双环 */
+  if (form === "scene"){
+    ctx.strokeStyle = C(pa); ctx.lineWidth = 1.1*u; ctx.globalAlpha = .5;
+    ctx.strokeRect(5*u, 5*u, 90*u, 90*u); ctx.globalAlpha = 1;
+  } else {
+    ctx.strokeStyle = C(pm); ctx.lineWidth = (form === "pop" ? 3.4 : 2.4) * u;
+    ctx.globalAlpha = mono ? .8 : (form === "pop" ? .68 : .45);
+    ctx.beginPath(); ctx.arc(S/2, S/2, 46*u, 0, Math.PI*2); ctx.stroke();
+    ctx.lineWidth = 1.1 * u;
+    ctx.beginPath(); ctx.arc(S/2, S/2, 42.5*u, 0, Math.PI*2); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  /* 底纹：芯片电路 */
+  if (o.motifs.indexOf("circuit") >= 0){
+    ctx.strokeStyle = C(c2); ctx.lineWidth = .8*u; ctx.globalAlpha = mono ? .3 : .34;
+    for (var i = 0; i < 7; i++){
+      var yy = (12 + i*12) * u, xx = S * (0.06 + rng()*0.1);
+      ctx.beginPath(); ctx.moveTo(xx, yy);
+      ctx.lineTo(xx + (18 + rng()*22)*u, yy);
+      ctx.lineTo(xx + (26 + rng()*30)*u, yy + (rng()>.5?1:-1)*7*u);
+      ctx.lineTo(S - 8*u, yy + (rng()>.5?1:-1)*7*u);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(S - 8*u, yy + (rng()>.5?1:-1)*7*u, 1.5*u, 0, Math.PI*2);
+      ctx.fillStyle = C(pa); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* 背景：十景剪影 */
+  if (o.motifs.indexOf("views") >= 0){
+    ctx.fillStyle = C(mono ? pm : soft); ctx.globalAlpha = mono ? .22 : 1;
+    ctx.beginPath();                                   /* 长虹揽月：大跨拱门 */
+    ctx.moveTo(14*u, 74*u); ctx.quadraticCurveTo(50*u, 46*u, 86*u, 74*u);
+    ctx.lineTo(86*u, 78*u); ctx.quadraticCurveTo(50*u, 51*u, 14*u, 78*u); ctx.closePath(); ctx.fill();
+    ctx.fillRect(26*u, 62*u, 3.4*u, 14*u);             /* 三省问天：三石柱 */
+    ctx.fillRect(48.5*u, 58*u, 3.4*u, 18*u);
+    ctx.fillRect(71*u, 62*u, 3.4*u, 14*u);
+    ctx.globalAlpha = 1;
+  }
+
+  /* 底浪（e 浪潮） */
+  if (o.motifs.indexOf("wave") >= 0){
+    for (var k = 0; k < 3; k++){
+      ctx.strokeStyle = C(k === 1 ? pa : pm); ctx.lineWidth = (2.6 - k*.6)*u; ctx.globalAlpha = .55 - k*.13;
+      ctx.beginPath();
+      ctx.moveTo(6*u, (78 + k*5)*u);
+      ctx.bezierCurveTo(30*u, (68 + k*5)*u, 40*u, (88 + k*5)*u, 62*u, (76 + k*5)*u);
+      ctx.bezierCurveTo(76*u, (68 + k*5)*u, 86*u, (84 + k*5)*u, 94*u, (74 + k*5)*u);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* 星火粒子 */
+  if (o.motifs.indexOf("spark") >= 0){
+    ctx.fillStyle = C(c3);
+    for (var p = 0; p < 16; p++){
+      var px = (8 + rng()*84)*u, py = (10 + rng()*72)*u, pr = (0.6 + rng()*1.5)*u;
+      ctx.globalAlpha = .25 + rng()*.5;
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* 校徽角标：右下角一枚小校徽，让载体上始终留有学校标识 */
+  if (o.motifs.indexOf("corner") >= 0){
+    ctx.save(); ctx.globalAlpha = .88;
+    drawSchoolEmblem(ctx, S, u, S * 0.815, S * 0.845, S * 0.085, C, pm, c3, mono, true);
+    ctx.restore();
+  }
+
+  /* 校标轮廓意象（主图案已是校标纹章时不重复画） */
+  if (o.motifs.indexOf("crest") >= 0 && mk !== "crest"){
+    drawCrest(ctx, S, u, C, pa, form, mono);
+  }
+
+  /* 主图案：满版形式主图放大偏右 */
+  var cx = (form === "scene" ? S*0.62 : S/2), cy = S*(form === "scene" ? 0.52 : 0.545), R = (form === "scene" ? 19.5 : 17)*u;
+
+  if (mk === "char"){
+    drawMainChar(ctx, S, u, cx, cy, R, o, C, rng, form, mono, pm, pa);
+  } else if (mk === "crest"){
+    drawMainCrest(ctx, S, u, cx, cy, R, C, pm, pa, form, mono);
+  } else if (mk === "seal"){
+    drawMainSeal(ctx, S, u, cx, cy, R, C, pm, pa, mainText, form, mono);
+  } else if (mk === "chip"){
+    drawMainChip(ctx, S, u, cx, cy, R, C, pm, pa, form, mono);
+  } else if (mk === "crestFull"){
+    drawSchoolEmblem(ctx, S, u, cx, cy, R * 2.05, C, pm, pa, mono, false);
+  } else if (mk === "shield"){
+    drawMainShield(ctx, S, u, cx, cy, R, C, pm, pa, txt, mono, o.abbr);
+  } else if (mk === "monogram"){
+    drawMainMonogram(ctx, S, u, cx, cy, R, C, pm, pa, txt, mono);
+  } else if (mk === "landmark"){
+    drawMainLandmark(ctx, S, u, cx, cy, R, C, pm, pa, txt, mono, soft);
+  } else if (mk === "tide"){
+    drawMainTide(ctx, S, u, cx, cy, R, C, pm, pa, txt, mono, o.bigNum);
+  } else {
+    drawMainWave(ctx, S, u, cx, cy, R, C, pm, pa, o, rng, form, mono);
+  }
+
+  ctx.restore();
+
+  /* 专业符号环 */
+  if (o.majors && o.majors.length){
+    drawMajorRing(ctx, S, u, o.majors, C(mono ? pm : c2), S*0.395, S*0.055);
+  }
+
+  /* 文字带：按形式分叉 */
+  ctx.textAlign = "center";
+  if (form === "scene"){
+    ctx.save();
+    ctx.translate(13*u, 22*u); ctx.rotate(Math.PI/2);
+    ctx.textAlign = "left";
+    ctx.fillStyle = C(mono ? pm : pa);
+    ctx.font = "700 " + (4.2*u).toFixed(1) + "px sans-serif";
+    ctx.fillText((o.sceneLabel || "HDU") + (o.motifs.indexOf("y956") >= 0 ? "  ·  EST. 1956" : ""), 0, 0);
+    ctx.restore();
+    ctx.textAlign = "center";
+    ctx.fillStyle = C(txt); ctx.globalAlpha = .92;
+    ctx.font = "700 " + (4.2*u).toFixed(1) + "px sans-serif";
+    ctx.fillText(o.motifs.indexOf("moto") >= 0 ? "笃学力行 · 守正求新" : (o.ipName || ""), 50*u, 88*u);
+    ctx.globalAlpha = 1;
+  } else {
+    if (o.motifs.indexOf("y956") >= 0 && mk !== "chip" && mk !== "crestFull" && mk !== "crest"){
+      ctx.fillStyle = C(mono ? pm : pa);
+      ctx.font = "700 " + (5.4*u).toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace";
+      if (form === "pop"){ ctx.lineWidth = 1*u; ctx.strokeStyle = C("#0B1020"); ctx.strokeText("EST. 1956", S/2, 20*u); }
+      ctx.fillText("EST. 1956", S/2, 20*u);
+    }
+    var line = o.motifs.indexOf("moto") >= 0 ? "笃学力行 · 守正求新" : o.ipName;
+    var w1 = form === "pop" ? 5.2 : 4.6;
+    ctx.fillStyle = C(o.motifs.indexOf("moto") >= 0 ? (mono ? pm : c2) : (light ? "rgba(26,34,51,.62)" : "#A7B2C7"));
+    ctx.globalAlpha = .94;
+    ctx.font = "700 " + (w1*u).toFixed(1) + "px sans-serif";
+    if (form === "pop"){ ctx.lineWidth = 1.1*u; ctx.lineJoin = "round"; ctx.strokeStyle = C("#0B1020"); ctx.strokeText(line, S/2, 88*u); }
+    ctx.fillText(line, S/2, 88*u);
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* SECTION: main types */
+function drawMainChar(ctx, S, u, cx, cy, R, o, C, rng, form, mono, pm, pa){
+  ctx.fillStyle = C(pm);
+  ctx.beginPath(); ctx.ellipse(cx, cy + R*1.05, R*1.05, R*.86, 0, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy - R*.42, R*.82, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = C(mono ? pm : "#FFFFFF"); ctx.globalAlpha = mono ? 0 : .18;
+  ctx.beginPath(); ctx.ellipse(cx - R*.3, cy + R*.7, R*.42, R*.3, -.3, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = C(pa); ctx.lineWidth = 2.6*u; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(cx + R*.15, cy - R*1.5, R*.42, Math.PI*.15, Math.PI*1.9); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + R*.57, cy - R*1.5); ctx.lineTo(cx + R*1.0, cy - R*1.5); ctx.stroke();
+  ctx.fillStyle = C(pa);
+  ctx.beginPath(); ctx.arc(cx + R*.15, cy - R*1.98, R*.14, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = mono ? "#FFFFFF" : "#0B1020";
+  ctx.beginPath(); ctx.arc(cx - R*.3, cy - R*.5, R*.11, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx + R*.34, cy - R*.5, R*.11, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1.5*u;
+  ctx.beginPath(); ctx.arc(cx + R*.02, cy - R*.16, R*.24, Math.PI*.15, Math.PI*.85); ctx.stroke();
+  ctx.strokeStyle = C(pm); ctx.lineWidth = 3.2*u; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(cx - R*.9, cy + R*.55); ctx.lineTo(cx - R*1.5, cy + R*.15); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + R*.9, cy + R*.55); ctx.lineTo(cx + R*1.5, cy + R*.1); ctx.stroke();
+  drawHold(ctx, o.scene.hold, cx, cy, R, C, mono, pm, pa, u);
+  drawHat(ctx, o.scene.hat, cx, cy, R, C, mono, pm, pa, u);
+}
+
+/* 校标纹章主图案：双环 + e 浪潮 + 1956 + 校名缩写带 */
+function drawMainCrest(ctx, S, u, cx, cy, R, C, pm, pa, form, mono){
+  var r = R*1.85;
+  ctx.save();
+  ctx.strokeStyle = C(pm); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.lineWidth = 2.6*u; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke();
+  ctx.lineWidth = 1.0*u; ctx.beginPath(); ctx.arc(cx, cy, r*.83, 0, Math.PI*2); ctx.stroke();
+  ctx.fillStyle = C(mono ? "#FFFFFF" : "#0E1728"); ctx.globalAlpha = .55;
+  ctx.beginPath(); ctx.arc(cx, cy, r*.78, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.lineWidth = 3.4*u; ctx.strokeStyle = C(pm);
+  ctx.beginPath();
+  ctx.moveTo(cx + r*.46, cy - r*.06);
+  ctx.bezierCurveTo(cx + r*.26, cy - r*.62, cx - r*.56, cy - r*.54, cx - r*.50, cy + r*.12);
+  ctx.bezierCurveTo(cx - r*.44, cy + r*.70, cx + r*.30, cy + r*.74, cx + r*.52, cy + r*.28);
+  ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - r*.50, cy + r*.06); ctx.lineTo(cx + r*.52, cy + r*.06); ctx.stroke();
+  ctx.lineWidth = 1.4*u; ctx.strokeStyle = C(pa);
+  ctx.beginPath(); ctx.arc(cx, cy + r*.40, r*.30, Math.PI*1.05, Math.PI*1.95); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy + r*.56, r*.40, Math.PI*1.08, Math.PI*1.92); ctx.stroke();
+  ctx.textAlign = "center";
+  ctx.fillStyle = C(mono ? pm : pa);
+  ctx.font = "700 " + (3.6*u).toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace";
+  ctx.fillText("H D U", cx, cy - r*.50);
+  ctx.fillText("1 9 5 6", cx, cy + r*.72);
+  ctx.restore();
+}
+
+/* 国潮印章主图案：方印 + 主字 + 回纹边 */
+function drawMainSeal(ctx, S, u, cx, cy, R, C, pm, pa, txt, form, mono){
+  var w = R*2.5;
+  ctx.save();
+  ctx.globalAlpha = mono ? .95 : .96;
+  ctx.fillStyle = C(pm);
+  ctx.fillRect(cx - w/2, cy - w/2, w, w);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = mono ? pm : "#F5F7FA"; ctx.lineWidth = 1.6*u;
+  ctx.strokeRect(cx - w/2 + 2.2*u, cy - w/2 + 2.2*u, w - 4.4*u, w - 4.4*u);
+  var g = w/7;
+  ctx.lineWidth = 1.1*u;
+  for (var s = 0; s < 3; s++){
+    var off = 5.2*u + s*g;
+    ctx.beginPath();
+    ctx.moveTo(cx - w/2 + off, cy - w/2 + off + g); ctx.lineTo(cx - w/2 + off, cy - w/2 + off);
+    ctx.lineTo(cx - w/2 + off + g, cy - w/2 + off); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx + w/2 - off - g, cy + w/2 - off); ctx.lineTo(cx + w/2 - off, cy + w/2 - off);
+    ctx.lineTo(cx + w/2 - off, cy + w/2 - off - g); ctx.stroke();
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = mono ? "#FFFFFF" : "#F5F7FA";
+  ctx.font = "700 " + (w*.62).toFixed(1) + "px sans-serif";
+  ctx.fillText(txt || "潮", cx, cy + w*.03);
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = C(mono ? pm : pa);
+  ctx.font = "600 " + (3.2*u).toFixed(1) + "px sans-serif";
+  ctx.fillText("杭电 · 1956", cx, cy + w/2 + 6.4*u);
+  ctx.restore();
+}
+
+/* 电路徽记主图案：芯片本体 + 引脚 + 走线 */
+function drawMainChip(ctx, S, u, cx, cy, R, C, pm, pa, form, mono){
+  var w = R*2.1;
+  ctx.save();
+  ctx.strokeStyle = C(pm); ctx.lineWidth = 2.0*u;
+  var pin = R*.42, i;
+  for (i = 0; i < 4; i++){
+    var t = cx - w/2 + w*(i+0.5)/4;
+    ctx.beginPath(); ctx.moveTo(t, cy - w/2); ctx.lineTo(t, cy - w/2 - pin); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(t, cy + w/2); ctx.lineTo(t, cy + w/2 + pin); ctx.stroke();
+  }
+  for (i = 0; i < 4; i++){
+    var ty = cy - w/2 + w*(i+0.5)/4;
+    ctx.beginPath(); ctx.moveTo(cx - w/2, ty); ctx.lineTo(cx - w/2 - pin, ty); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + w/2, ty); ctx.lineTo(cx + w/2 + pin, ty); ctx.stroke();
+  }
+  ctx.fillStyle = C(mono ? "#FFFFFF" : "#101A2E");
+  ctx.fillRect(cx - w/2, cy - w/2, w, w);
+  ctx.lineWidth = 2.4*u; ctx.strokeStyle = C(pm);
+  ctx.strokeRect(cx - w/2, cy - w/2, w, w);
+  ctx.lineWidth = 2.8*u; ctx.strokeStyle = C(pm); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  var r = w*.34;
+  ctx.beginPath();
+  ctx.moveTo(cx + r*.5, cy - r*.05);
+  ctx.bezierCurveTo(cx + r*.28, cy - r*.62, cx - r*.58, cy - r*.54, cx - r*.52, cy + r*.12);
+  ctx.bezierCurveTo(cx - r*.46, cy + r*.70, cx + r*.30, cy + r*.72, cx + r*.52, cy + r*.26);
+  ctx.stroke();
+  ctx.fillStyle = C(pa);
+  ctx.beginPath(); ctx.arc(cx - w/2 + 3.4*u, cy - w/2 + 3.4*u, 1.5*u, 0, Math.PI*2); ctx.fill();
+  ctx.textAlign = "center";
+  ctx.fillStyle = C(mono ? pm : pa);
+  ctx.font = "700 " + (3.0*u).toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace";
+  ctx.fillText("HDU · IP", cx, cy - w/2 - pin - 2.2*u);
+  ctx.fillText("EST. 1956", cx, cy + w/2 + pin + 5.4*u);
+  ctx.restore();
+}
+
+/* 声波年轮主图案：波形柱 + 大数字 + 同心弧 */
+function drawMainWave(ctx, S, u, cx, cy, R, C, pm, pa, o, rng, form, mono){
+  ctx.save();
+  ctx.strokeStyle = C(pa); ctx.lineWidth = 1.0*u; ctx.globalAlpha = .45;
+  ctx.beginPath(); ctx.arc(cx, cy, R*2.05, Math.PI*1.15, Math.PI*1.85); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, R*2.35, Math.PI*1.22, Math.PI*1.78); ctx.stroke();
+  ctx.globalAlpha = 1;
+  var n = 17, gap = R*4.2/n;
+  for (var i = 0; i < n; i++){
+    var t = (i - (n-1)/2) * gap;
+    var amp = R*(0.35 + 1.25*Math.abs(Math.sin(i*0.62 + (o.seed % 7)))*(0.55 + rng()*0.6));
+    ctx.strokeStyle = C(i % 4 === 0 ? pa : pm); ctx.lineWidth = 2.3*u; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(cx + t, cy - amp/2); ctx.lineTo(cx + t, cy + amp/2); ctx.stroke();
+  }
+  ctx.textAlign = "center";
+  ctx.fillStyle = C(mono ? pm : "#F5F7FA");
+  ctx.font = "700 " + (R*.92).toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace";
+  ctx.fillText(o.bigNum || "70", cx, cy + R*.34);
+  ctx.fillStyle = C(mono ? pm : pa);
+  ctx.font = "600 " + (3.0*u).toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace";
+  ctx.fillText("HDU · " + (o.sceneLabel || "SOUND"), cx, cy + R*1.72);
+  ctx.restore();
+}
+
+/* SECTION: main types 2 — 学院盾徽 / 字母标 / 校园地标 / 钱塘潮纹 */
+function drawMainShield(ctx, S, u, cx, cy, R, C, pm, pa, txt, mono, abbr){
+  var w = R * 2.1, h = R * 2.6;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - w/2, cy - h*0.40);
+  ctx.lineTo(cx + w/2, cy - h*0.40);
+  ctx.lineTo(cx + w/2, cy + h*0.10);
+  ctx.quadraticCurveTo(cx + w/2, cy + h*0.46, cx, cy + h*0.50);
+  ctx.quadraticCurveTo(cx - w/2, cy + h*0.46, cx - w/2, cy + h*0.10);
+  ctx.closePath();
+  ctx.fillStyle = C(pm);
+  ctx.globalAlpha = mono ? .12 : 1; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.lineWidth = 2.6*u; ctx.strokeStyle = C(pm); ctx.stroke();
+  ctx.lineWidth = 1.0*u;
+  ctx.beginPath();
+  ctx.moveTo(cx - w*0.40, cy - h*0.30); ctx.lineTo(cx + w*0.40, cy - h*0.30);
+  ctx.stroke();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = C(mono ? pm : "#F5F7FA");
+  ctx.font = "700 " + (R*0.78).toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace";
+  ctx.fillText(abbr || "HDU", cx, cy - h*0.06);
+  ctx.fillStyle = C(mono ? pm : "rgba(255,255,255,.85)");
+  ctx.font = "600 " + (2.9*u).toFixed(1) + "px sans-serif";
+  ctx.fillText("笃学力行 · 守正求新", cx, cy + h*0.28);
+  ctx.lineWidth = 1.4*u; ctx.strokeStyle = C(pa);
+  ctx.beginPath(); ctx.moveTo(cx - w*0.34, cy + h*0.16); ctx.lineTo(cx + w*0.34, cy + h*0.16); ctx.stroke();
+  ctx.textBaseline = "alphabetic";
+  ctx.restore();
+}
+
+function drawMainMonogram(ctx, S, u, cx, cy, R, C, pm, pa, txt, mono){
+  var r = R * 1.9;
+  ctx.save();
+  ctx.strokeStyle = C(pm); ctx.lineWidth = 2.4*u;
+  ctx.beginPath();
+  for (var i = 0; i < 8; i++){
+    var a = Math.PI/8 + i * Math.PI/4;
+    var x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath(); ctx.stroke();
+  ctx.lineWidth = .9*u; ctx.globalAlpha = .6;
+  ctx.beginPath();
+  for (var j = 0; j < 8; j++){
+    var b = Math.PI/8 + j * Math.PI/4;
+    var x2 = cx + Math.cos(b) * r*0.86, y2 = cy + Math.sin(b) * r*0.86;
+    if (j === 0) ctx.moveTo(x2, y2); else ctx.lineTo(x2, y2);
+  }
+  ctx.closePath(); ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = C(mono ? pm : txt);
+  ctx.font = "700 " + (R*1.05).toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace";
+  ctx.fillText("HDU", cx, cy - R*0.10);
+  ctx.fillStyle = C(pa);
+  ctx.font = "600 " + (3.1*u).toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace";
+  ctx.fillText("EST. 1956", cx, cy + R*0.72);
+  ctx.lineWidth = 2.6*u; ctx.strokeStyle = C(pa); ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(cx - R*0.52, cy + R*0.36); ctx.lineTo(cx + R*0.52, cy + R*0.36); ctx.stroke();
+  ctx.textBaseline = "alphabetic";
+  ctx.restore();
+}
+
+function drawMainLandmark(ctx, S, u, cx, cy, R, C, pm, pa, txt, mono, soft){
+  var r = R * 1.9;
+  ctx.save();
+  ctx.strokeStyle = C(pm); ctx.lineWidth = 1.2*u;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke();
+  ctx.lineWidth = .7*u; ctx.globalAlpha = .6;
+  ctx.beginPath(); ctx.arc(cx, cy, r*0.92, 0, Math.PI*2); ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, r*0.88, 0, Math.PI*2); ctx.clip();
+  ctx.fillStyle = C(pa); ctx.globalAlpha = .35;
+  ctx.beginPath(); ctx.arc(cx, cy - r*0.35, r*0.28, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.strokeStyle = C(pm); ctx.lineWidth = 3.0*u; ctx.lineCap = "round";
+  ctx.beginPath();                                       /* 长虹揽月：大跨拱门 */
+  ctx.moveTo(cx - r*0.72, cy + r*0.40);
+  ctx.quadraticCurveTo(cx, cy - r*0.30, cx + r*0.72, cy + r*0.40);
+  ctx.stroke();
+  ctx.lineWidth = 2.4*u;
+  ctx.beginPath(); ctx.moveTo(cx - r*0.30, cy + r*0.40); ctx.lineTo(cx - r*0.30, cy + r*0.02); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,          cy + r*0.40); ctx.lineTo(cx,          cy - r*0.06); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + r*0.30, cy + r*0.40); ctx.lineTo(cx + r*0.30, cy + r*0.02); ctx.stroke();
+  ctx.lineWidth = 1.8*u;                                 /* 巨碟邀星：碟形馆 */
+  ctx.beginPath(); ctx.ellipse(cx, cy + r*0.56, r*0.62, r*0.14, 0, Math.PI, 0); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = C(pa); ctx.textAlign = "center";
+  ctx.font = "700 " + (3.0*u).toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace";
+  ctx.fillText("HANGZHOU · DIANZI", cx, cy + r*0.78);
+  ctx.restore();
+}
+
+function drawMainTide(ctx, S, u, cx, cy, R, C, pm, pa, txt, mono, bigNum){
+  ctx.save();
+  ctx.lineCap = "round";
+  for (var ring = 0; ring < 5; ring++){
+    ctx.strokeStyle = C(ring % 2 ? pa : pm);
+    ctx.lineWidth = (2.8 - ring*0.35) * u;
+    ctx.globalAlpha = .85 - ring*0.13;
+    ctx.beginPath();
+    var rr = R * (0.72 + ring * 0.30);
+    for (var t = 0; t <= 64; t++){
+      var a = t / 64 * Math.PI * 2;
+      var wob = 1 + 0.085 * Math.sin(a * (5 + ring) + ring * 1.7);
+      var x = cx + Math.cos(a) * rr * wob, y = cy + Math.sin(a) * rr * wob;
+      if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = C(pm);
+  ctx.globalAlpha = mono ? 0 : .95;
+  ctx.beginPath(); ctx.arc(cx, cy, R*0.62, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = C(mono ? pm : "#F5F7FA");
+  ctx.font = "700 " + (R*0.86).toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace";
+  ctx.fillText(bigNum || "70", cx, cy + R*0.04);
+  ctx.textBaseline = "alphabetic";
+  ctx.restore();
+}
+
+/* SECTION: school emblem — 校徽全版式：双环 + 环上中文校名 + e 浪潮 + 1956 + 英文校名 */
+function drawSchoolEmblem(ctx, S, u, cx, cy, r, C, pm, pa, mono, small){
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.strokeStyle = C(pm);
+  ctx.lineWidth = (small ? 0.9 : 2.2) * u;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = (small ? 0.5 : 1.0) * u;
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.90, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.63, 0, Math.PI * 2); ctx.stroke();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (!small){
+    ctx.fillStyle = C(mono ? pm : "#F5F7FA");
+    ctx.font = "700 " + (r * 0.115).toFixed(2) + "px sans-serif";
+    var cn = "\u676d\u5dde\u7535\u5b50\u79d1\u6280\u5927\u5b66";
+    var cr = r * 0.755, span = Math.PI * 0.72;
+    for (var i = 0; i < cn.length; i++){
+      var a = -Math.PI / 2 - span / 2 + span * (i + 0.5) / cn.length;
+      ctx.save(); ctx.rotate(a); ctx.translate(0, -cr);
+      ctx.fillText(cn[i], 0, 0); ctx.restore();
+    }
+  }
+  ctx.strokeStyle = C(pm); ctx.lineWidth = (small ? 1.5 : 3.2) * u;
+  var rr = r * 0.42;
+  ctx.beginPath();
+  ctx.moveTo(rr * 0.50, -rr * 0.06);
+  ctx.bezierCurveTo(rr * 0.28, -rr * 0.62, -rr * 0.56, -rr * 0.54, -rr * 0.50, rr * 0.12);
+  ctx.bezierCurveTo(-rr * 0.44, rr * 0.70, rr * 0.30, rr * 0.74, rr * 0.52, rr * 0.26);
+  ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-rr * 0.50, rr * 0.05); ctx.lineTo(rr * 0.52, rr * 0.05); ctx.stroke();
+  ctx.fillStyle = C(mono ? pm : pa);
+  if (!small){
+    ctx.font = "700 " + (r * 0.10).toFixed(2) + "px ui-monospace, Menlo, Consolas, monospace";
+    ctx.fillText("1956", 0, r * 0.42);
+    ctx.font = "600 " + (r * 0.062).toFixed(2) + "px ui-monospace, Menlo, Consolas, monospace";
+    ctx.fillText("HANGZHOU DIANZI UNIVERSITY", 0, r * 0.55);
+  }
+  ctx.textBaseline = "alphabetic";
+  ctx.restore();
+}
+
+/* SECTION: major symbols — 每个专业一枚原创几何符号 */
+function drawMajorSymbol(ctx, key, cx, cy, r, col, u){
+  ctx.save();
+  ctx.strokeStyle = col; ctx.fillStyle = col;
+  ctx.lineWidth = Math.max(0.6, 1.3 * u); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  var m = r * 0.62;
+  if (key === "ic"){
+    ctx.strokeRect(cx - m, cy - m, m * 2, m * 2);
+    for (var i = 0; i < 3; i++){
+      var t = -m + m * (i + 0.5) * 2 / 3;
+      ctx.beginPath(); ctx.moveTo(cx + t, cy - m); ctx.lineTo(cx + t, cy - m - r * 0.3); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + t, cy + m); ctx.lineTo(cx + t, cy + m + r * 0.3); ctx.stroke();
+    }
+  } else if (key === "cs"){
+    ctx.beginPath(); ctx.moveTo(cx - r*.30, cy - r*.45); ctx.lineTo(cx - r*.75, cy); ctx.lineTo(cx - r*.30, cy + r*.45); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + r*.30, cy - r*.45); ctx.lineTo(cx + r*.75, cy); ctx.lineTo(cx + r*.30, cy + r*.45); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + r*.10, cy - r*.55); ctx.lineTo(cx - r*.10, cy + r*.55); ctx.stroke();
+  } else if (key === "ai"){
+    var lay = [[-0.55, -0.5, 0.5], [-0.0, -0.18, 0.18], [0.55, -0.5, 0.5]];
+    for (var a = 0; a < lay.length - 1; a++)
+      for (var b = 0; b < 3; b++)
+        for (var c = 0; c < 3; c++){
+          ctx.globalAlpha = .5;
+          ctx.beginPath();
+          ctx.moveTo(cx + lay[a][0]*r*1.4, cy + (b-1)*r*0.52*(a?1:1));
+          ctx.lineTo(cx + lay[a+1][0]*r*1.4, cy + (c-1)*r*0.52);
+          ctx.stroke(); ctx.globalAlpha = 1;
+        }
+    for (var k2 = 0; k2 < lay.length; k2++)
+      for (var n2 = 0; n2 < 3; n2++){
+        ctx.beginPath();
+        ctx.arc(cx + lay[k2][0]*r*1.4, cy + (n2-1)*r*0.52, r*0.13, 0, Math.PI*2);
+        ctx.fill();
+      }
+  } else if (key === "comm"){
+    ctx.beginPath(); ctx.moveTo(cx - r*.22, cy + r*.6); ctx.lineTo(cx, cy - r*.25); ctx.lineTo(cx + r*.22, cy + r*.6); ctx.stroke();
+    for (var w = 1; w <= 3; w++){
+
+      ctx.beginPath(); ctx.arc(cx, cy - r*.30, r*.20*w, -Math.PI*0.78, -Math.PI*0.22); ctx.stroke();
+    }
+  } else if (key === "me"){
+    ctx.beginPath(); ctx.arc(cx, cy, r*.45, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r*.18, 0, Math.PI*2); ctx.stroke();
+    for (var g = 0; g < 8; g++){
+      var ga = g * Math.PI/4;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ga)*r*.45, cy + Math.sin(ga)*r*.45);
+      ctx.lineTo(cx + Math.cos(ga)*r*.66, cy + Math.sin(ga)*r*.66);
+      ctx.stroke();
+    }
+  } else if (key === "math"){
+    ctx.font = "700 " + (r*1.25).toFixed(1) + "px serif";
+    ctx.fillText("\u222B", cx - r*.25, cy);
+    ctx.font = "700 " + (r*0.62).toFixed(1) + "px serif";
+    ctx.fillText("\u03C0", cx + r*.45, cy + r*.15);
+  } else if (key === "bus"){
+    for (var b2 = 0; b2 < 3; b2++){
+      var hh = r * (0.35 + b2 * 0.28);
+      ctx.globalAlpha = .85;
+      ctx.fillRect(cx - r*.62 + b2*r*.44, cy + r*.6 - hh, r*.32, hh);
+      ctx.globalAlpha = 1;
+    }
+    ctx.beginPath();
+    ctx.moveTo(cx - r*.62, cy + r*.10); ctx.lineTo(cx - r*.10, cy - r*.20); ctx.lineTo(cx + r*.20, cy + r*.02); ctx.lineTo(cx + r*.66, cy - r*.55);
+    ctx.stroke();
+  } else if (key === "art"){
+    ctx.beginPath(); ctx.moveTo(cx - r*.55, cy + r*.55); ctx.lineTo(cx + r*.25, cy - r*.35); ctx.lineTo(cx + r*.55, cy - r*.05); ctx.lineTo(cx - r*.25, cy + r*.85); ctx.closePath(); ctx.stroke();
+    for (var d = 0; d < 3; d++){
+      ctx.beginPath(); ctx.arc(cx + r*.42, cy + r*.25 + d*r*.22, r*.09, 0, Math.PI*2); ctx.fill();
+    }
+  } else if (key === "se"){
+    for (var s = 0; s < 3; s++){
+      ctx.strokeRect(cx - r*.62, cy - r*.55 + s*r*.40, r*1.24 - s*r*.28, r*.30);
+    }
+  } else if (key === "sec"){
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r*.70); ctx.lineTo(cx + r*.58, cy - r*.42);
+    ctx.lineTo(cx + r*.58, cy + r*.12); ctx.quadraticCurveTo(cx + r*.58, cy + r*.62, cx, cy + r*.78);
+    ctx.quadraticCurveTo(cx - r*.58, cy + r*.62, cx - r*.58, cy + r*.12);
+    ctx.lineTo(cx - r*.58, cy - r*.42); ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy - r*.02, r*.14, 0, Math.PI*2); ctx.fill();
+    ctx.fillRect(cx - r*.06, cy, r*.12, r*.30);
+  } else if (key === "auto"){
+    ctx.beginPath(); ctx.arc(cx, cy, r*.52, Math.PI*0.15, Math.PI*1.85); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx + r*.50, cy - r*.28); ctx.lineTo(cx + r*.66, cy - r*.02); ctx.lineTo(cx + r*.34, cy + r*.02); ctx.closePath(); ctx.fill();
+    ctx.strokeRect(cx - r*.20, cy - r*.20, r*.40, r*.40);
+  } else {
+    ctx.beginPath();
+    for (var h = 0; h < 6; h++){
+      var ha = h * Math.PI/3 - Math.PI/6;
+      var hx = cx + Math.cos(ha)*r*.66, hy = cy + Math.sin(ha)*r*.66;
+      if (h === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+    }
+    ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r*.14, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* 专业符号环：围绕主图案均匀分布，形成学院徽章感 */
+function drawMajorRing(ctx, S, u, keys, col, radius, symR){
+  if (!keys || !keys.length) return;
+  ctx.save();
+  ctx.globalAlpha = .95;
+  for (var i = 0; i < keys.length; i++){
+    var a = -Math.PI/2 + i * Math.PI*2/keys.length;
+    drawMajorSymbol(ctx, keys[i], S/2 + Math.cos(a)*radius, S/2 + Math.sin(a)*radius, symR, col, u);
+  }
+  ctx.restore();
+}
+
+/* SECTION: crest — 校标同源纹章（小尺寸意象） */
+function drawCrest(ctx, S, u, C, aux, form, mono){
+  var cx = (form === "scene" ? S*0.85 : S*0.5);
+  var cy = (form === "scene" ? S*0.155 : S*0.175);
+  var r  = (form === "scene" ? 7.2 : 8.2) * u;
+  ctx.save();
+  ctx.globalAlpha = form === "pop" ? .66 : .92;
+  ctx.strokeStyle = C(aux); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.lineWidth = 1.5*u;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke();
+  ctx.lineWidth = .7*u;
+  ctx.beginPath(); ctx.arc(cx, cy, r*.74, 0, Math.PI*2); ctx.stroke();
+  ctx.lineWidth = 1.8*u;
+  ctx.beginPath();
+  ctx.moveTo(cx + r*.50, cy - r*.06);
+  ctx.bezierCurveTo(cx + r*.28, cy - r*.62, cx - r*.56, cy - r*.52, cx - r*.51, cy + r*.10);
+  ctx.bezierCurveTo(cx - r*.45, cy + r*.64, cx + r*.26, cy + r*.68, cx + r*.50, cy + r*.28);
+  ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - r*.51, cy + r*.05); ctx.lineTo(cx + r*.53, cy + r*.05); ctx.stroke();
+  if (!mono){
+    ctx.fillStyle = C(aux); ctx.textAlign = "center";
+    ctx.font = "700 " + (2.3*u).toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace";
+    ctx.fillText("1956", cx, cy + r*1.62);
+  }
+  ctx.restore();
+}
+
+function drawHold(ctx, kind, cx, cy, R, C, mono, main, aux, u){
+  var hx = cx + R*1.5, hy = cy + R*.1;
+  ctx.save();
+  ctx.strokeStyle = C(aux); ctx.fillStyle = C(aux); ctx.lineWidth = 2.2*u; ctx.lineCap = "round";
+  if (kind === "torch"){
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + R*.5, hy - R*1.1); ctx.stroke();
+    ctx.fillStyle = C("#E14B4B");
+    ctx.beginPath(); ctx.ellipse(hx + R*.55, hy - R*1.4, R*.28, R*.44, 0, 0, Math.PI*2); ctx.fill();
+  } else if (kind === "flag"){
+    ctx.beginPath(); ctx.moveTo(hx, hy + R*.4); ctx.lineTo(hx, hy - R*1.3); ctx.stroke();
+    ctx.fillStyle = C(main); ctx.beginPath();
+    ctx.moveTo(hx, hy - R*1.3); ctx.lineTo(hx + R*.9, hy - R*1.05); ctx.lineTo(hx, hy - R*.75); ctx.closePath(); ctx.fill();
+  } else if (kind === "board"){
+    ctx.fillStyle = C(aux); ctx.globalAlpha = .9;
+    ctx.fillRect(hx - R*.1, hy - R*1.0, R*.95, R*.72); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C("#0B1020"); ctx.lineWidth = 1.2*u;
+    ctx.beginPath(); ctx.moveTo(hx + R*.05, hy - R*.8); ctx.lineTo(hx + R*.75, hy - R*.8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx + R*.05, hy - R*.55); ctx.lineTo(hx + R*.55, hy - R*.55); ctx.stroke();
+  } else if (kind === "lantern"){
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx, hy - R*.8); ctx.stroke();
+    ctx.fillStyle = C("#E14B4B");
+    ctx.beginPath(); ctx.ellipse(hx, hy - R*1.2, R*.34, R*.42, 0, 0, Math.PI*2); ctx.fill();
+  } else if (kind === "diplo"){
+    ctx.fillStyle = C(aux);
+    ctx.fillRect(hx - R*.05, hy - R*.9, R*.8, R*.6);
+    ctx.strokeStyle = C("#E14B4B"); ctx.lineWidth = 1.6*u;
+    ctx.beginPath(); ctx.arc(hx + R*.72, hy - R*.32, R*.16, 0, Math.PI*2); ctx.stroke();
+  } else {
+    ctx.fillStyle = C(aux);
+    ctx.fillRect(hx - R*.05, hy - R*.95, R*.72, R*.9);
+    ctx.strokeStyle = C("#0B1020"); ctx.lineWidth = 1.4*u;
+    ctx.beginPath(); ctx.moveTo(hx + R*.31, hy - R*.95); ctx.lineTo(hx + R*.31, hy - R*.05); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawHat(ctx, kind, cx, cy, R, C, mono, main, aux, u){
+  var topY = cy - R*1.18;
+  ctx.save();
+  if (kind === "cap"){
+    ctx.fillStyle = C("#F5F7FA");
+    ctx.beginPath(); ctx.moveTo(cx - R*.85, topY); ctx.lineTo(cx + R*.85, topY); ctx.lineTo(cx + R*.55, topY - R*.3); ctx.lineTo(cx - R*.55, topY - R*.3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = C(aux); ctx.lineWidth = 1.6*u;
+    ctx.beginPath(); ctx.moveTo(cx + R*.8, topY); ctx.lineTo(cx + R*.95, topY + R*.5); ctx.stroke();
+  } else if (kind === "band"){
+    ctx.strokeStyle = C("#E14B4B"); ctx.lineWidth = 2.8*u;
+    ctx.beginPath(); ctx.arc(cx, cy - R*.42, R*.86, Math.PI*1.12, Math.PI*1.88); ctx.stroke();
+    ctx.fillStyle = C("#E14B4B"); ctx.fillRect(cx - R*1.05, cy - R*.62, R*.34, R*.2);
+  } else if (kind === "light"){
+    ctx.fillStyle = C(aux); ctx.globalAlpha = .75;
+    for (var i = 0; i < 5; i++){
+      var a = -Math.PI*.9 + i*.35;
+      ctx.beginPath(); ctx.arc(cx + Math.cos(a)*R*1.25, cy - R*.5 + Math.sin(a)*R*1.25, R*.1, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (kind === "leaf"){
+    ctx.fillStyle = C(aux);
+    ctx.beginPath(); ctx.ellipse(cx + R*.55, topY + R*.1, R*.34, R*.15, -.5, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* SECTION: ui */
+var state = {
+  kw: "", scene: null, pal: PALETTES[0], motifs: [], carrier: CARRIERS[0],
+  main: MAINS[0], form: FORMS[0], face: "front", playout: "single",
+  pals: [PALETTES[0]], majors: [],
+  backMain: null, backLayout: "tri",
+  dx: 0, dy: 0, scale: 100,
+  seed: 0, ipName: "", result: null, activeMotifs: []
+};
+
+var $ = function(id){ return document.getElementById(id); };
+var sceneBox = $("scene-chips"), motifBox = $("motif-chips"), palBox = $("palette-grid"),
+    tabsBox = $("carrier-tabs"), formBox = $("form-chips"), mainBox = $("main-chips");
+
+function buildChips(box, list, onPick, single){
+  list.forEach(function(it){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (single ? "" : " mini");
+    b.textContent = it.label;
+    b.setAttribute("aria-pressed", "false");
+    b.dataset.key = it.key;
+    b.addEventListener("click", function(){ onPick(it, b); });
+    box.appendChild(b);
+  });
+}
+function pressChip(btn, on){ btn.setAttribute("aria-pressed", on ? "true" : "false"); }
+
+function pickScene(it, btn){
+  state.scene = it; state.kw = it.label;
+  $("kw").value = it.label;
+  Array.prototype.forEach.call(sceneBox.children, function(b){ pressChip(b, b === btn); });
+  checkWord();
+}
+
+buildChips(sceneBox, SCENES, pickScene, true);
+
+var PAL_ROLES = ["主色", "撞色", "点缀"];
+function palIdx(p){ return state.pals.indexOf(p); }
+function palSummary(){
+  return state.pals.map(function(p, i){ return PAL_ROLES[i] + "·" + p.name; }).join(" + ");
+}
+function renderPalChips(){
+  Array.prototype.forEach.call(palBox.children, function(x, i){
+    var k = palIdx(PALETTES[i]);
+    x.setAttribute("aria-pressed", k >= 0 ? "true" : "false");
+    var ord = x.querySelector(".ord");
+    if (ord) ord.textContent = k >= 0 ? String(k + 1) : "";
+  });
+  $("pal-note").textContent = state.pals.length
+    ? "当前 " + state.pals.length + " 组配色：" + palSummary()
+    : "至少保留一组配色。";
+}
+PALETTES.forEach(function(p, idx){
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "pal"; b.dataset.key = p.key;
+  var sw = document.createElement("span"); sw.className = "sw"; sw.style.background = p.main;
+  var nm = document.createElement("span"); nm.className = "nm";
+  var t = document.createElement("span"); t.textContent = p.name;
+  var s = document.createElement("small"); s.textContent = p.note;
+  nm.appendChild(t); nm.appendChild(s);
+  var ord = document.createElement("span"); ord.className = "ord";
+  b.appendChild(sw); b.appendChild(nm); b.appendChild(ord);
+  b.addEventListener("click", function(){
+    var k = palIdx(p);
+    if (k >= 0){
+      if (state.pals.length <= 1){ $("pal-note").textContent = "至少保留一组配色，不能全部取消。"; return; }
+      state.pals.splice(k, 1);
+    } else if (state.pals.length >= 3){
+      $("pal-note").textContent = "最多 3 组：主色 / 撞色 / 点缀。先取消一组再换。";
+      return;
+    } else {
+      state.pals.push(p);
+    }
+    state.pal = state.pals[0];
+    renderPalChips();
+    if (state.result) render();
+  });
+  palBox.appendChild(b);
+});
+renderPalChips();
+
+buildChips(motifBox, MOTIFS, function(it, btn){
+  var i = state.motifs.indexOf(it.key);
+  if (i >= 0) state.motifs.splice(i, 1); else state.motifs.push(it.key);
+  pressChip(btn, i < 0);
+});
+
+MAINS.forEach(function(m, i){
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "chip mini"; b.dataset.key = m.key;
+  b.textContent = m.label;
+  b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+  b.addEventListener("click", function(){
+    state.main = m;
+    Array.prototype.forEach.call(mainBox.children, function(x){ pressChip(x, x === b); });
+    $("main-desc").textContent = m.label + " · " + m.note;
+    if (state.result) render();
+  });
+  mainBox.appendChild(b);
+});
+
+FORMS.forEach(function(f, i){
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "chip mini"; b.dataset.key = f.key;
+  b.textContent = f.label;
+  b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+  b.addEventListener("click", function(){
+    state.form = f;
+    Array.prototype.forEach.call(formBox.children, function(x){ pressChip(x, x === b); });
+    $("form-desc").textContent = f.label + " · " + f.note;
+
+    if (state.result) render();
+  });
+  formBox.appendChild(b);
+});
+
+CARRIERS.forEach(function(c){
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "tab"; b.textContent = c.label;
+  b.setAttribute("role", "tab"); b.dataset.key = c.key;
+  b.setAttribute("aria-selected", c.key === "tshirt" ? "true" : "false");
+  b.addEventListener("click", function(){
+    state.carrier = c;
+    $("stage").dataset.carrier = c.key;
+    Array.prototype.forEach.call(tabsBox.children, function(x){ x.setAttribute("aria-selected", x === b ? "true" : "false"); });
+    if (c.single && state.face === "back") setFace("front");
+    $("playout-box").style.display = (c.key === "poster") ? "" : "none";
+    syncFacePanels();
+    if (c.key !== "poster") syncPlayoutChips();
+    syncFaceTabs();
+    if (state.result) render();
+  });
+  tabsBox.appendChild(b);
+});
+
+$("kw").addEventListener("input", function(){
+  state.kw = this.value;
+  Array.prototype.forEach.call(sceneBox.children, function(b){ pressChip(b, false); });
+  checkWord();
+});
+
+function hitBlock(txt){
+  var low = (txt || "").toLowerCase();
+  for (var i = 0; i < BLOCK_WORDS.length; i++){
+    if (low.indexOf(BLOCK_WORDS[i].toLowerCase()) >= 0) return BLOCK_WORDS[i];
+  }
+  return null;
+}
+function checkWord(){
+  var hit = hitBlock(state.kw), h = $("hint-word");
+  if (hit){
+    h.textContent = "闸门一已拦截：「" + hit + "」属第三方 IP 名称，请换成场合描述。";
+    h.className = "hint bad";
+    setGate(1, "bad", "已拦截：" + hit);
+    return false;
+  }
+  h.textContent = "提示：写第三方 IP 名称会被闸门一拦下；含校标元素的正式送印需校方审批。";
+  h.className = "hint";
+  if ($("gate1").dataset.state === "bad") setGate(1, "idle", "待触发");
+  return true;
+}
+function setGate(n, st, txt){
+  $("gate" + n).dataset.state = st;
+  $("gate" + n + "-t").textContent = txt;
+}
+
+/* SECTION: generate */
+$("btn-gen").addEventListener("click", function(){ runGen(false); });
+$("btn-reroll").addEventListener("click", function(){ runGen(true); });
+
+function runGen(reroll){
+  if (!state.kw || !state.kw.trim()){
+    $("hint-stage").textContent = "先填一个场合关键词，比如「校运会」。";
+    $("hint-stage").className = "hint bad";
+    return;
+  }
+  if (!checkWord()) return;
+
+  var btn = $("btn-gen"); btn.disabled = true; setDl(false);
+  var bar = $("prog-bar"), stg = $("hint-stage");
+  stg.className = "hint";
+  bar.style.width = "0%";
+
+  var steps = [
+    [18,  "闸门一 · 拼装受控提示词…", 1],
+    [52,  "闸门二 · 调用生图模型，轮询取图中…", 2],
+    [78,  "转存结果图，写入生成台账…", 3],
+    [100, "完成，已贴合到当前载体。", 0]
+  ];
+  var idx = 0;
+  var timer = setInterval(function(){
+    var s = steps[idx];
+    bar.style.width = s[0] + "%";
+    stg.textContent = s[1];
+    if (s[2] === 1) setGate(1, "run", "校色、主图案与意象均在受控范围内");
+    if (s[2] === 2) setGate(2, "run", "内容审核通过（未命中版权词）");
+    if (s[2] === 3) setGate(3, "run", "留存中…");
+    idx++;
+    if (idx >= steps.length){
+      clearInterval(timer);
+      finish(reroll);
+      btn.disabled = false;
+    }
+  }, 300);
+}
+
+function finish(reroll){
+  var scene = state.scene;
+  if (!scene){
+    var low = state.kw.toLowerCase(), mk = null;
+    for (var i = 0; i < SCENES.length; i++){ if (low.indexOf(SCENES[i].label.slice(0,2)) >= 0) mk = SCENES[i]; }
+    scene = mk || SCENES[2];
+  }
+  state.scene = scene;
+  state.seed = reroll ? ((state.seed + 7919) >>> 0)
+    : (hashStr(state.kw + "|" + state.pals.map(function(p){ return p.key; }).join("+") + "|" + state.playout + "|" + state.motifs.join(",") + "|" + state.main.key + "|" + state.form.key) % 999983);
+  var rng = rngOf(state.seed);
+  state.ipName = (state.main.key === "char" ? scene.ip : state.main.label) + "·" + pick(rng, ["01","02","03"]) + "号候选";
+
+  var ms = state.motifs.slice();
+  if (!ms.length) ms = scene.key === "yun" ? ["crest","wave","circuit","spark"]
+                : (scene.key === "xiao" ? ["crest","wave","y956"]
+                : (scene.key === "biye" ? ["wave","moto","views"] : ["wave","y956","views"]));
+  state.activeMotifs = ms;
+  state.bigNum = (state.main.key === "wave" || state.main.key === "tide") ? pick(rng, ["70","1956","2026"]) : "";
+  state.result = { seed: state.seed, motifs: ms, t: Date.now() };
+
+  var needAudit = ms.indexOf("crest") >= 0 || ["crest","crestFull"].indexOf(state.main.key) >= 0;
+  setGate(1, "ok", "通过：仅使用受控色板与意象标签");
+  setGate(2, "ok", "通过：未命中版权词，原创图形");
+  setGate(3, needAudit ? "run" : "ok", needAudit
+    ? "已入账（种子 " + state.seed + "）· 含校标同源元素，正式送印前需校方审批"
+    : "已入账，种子 " + state.seed);
+
+  $("stage-empty").style.display = "none";
+  $("btn-reroll").disabled = false;
+  setDl(true);
+  $("hint-seed").textContent = "随机种子：" + state.seed + "（相同种子图形稳定，但不承诺逐像素复现）";
+  $("m-model").textContent = "通义万相 wan2.6-t2i（原型为本地绘制）";
+  $("m-cost").textContent = "本地演示 " + (0.9 + (state.seed % 4) * 0.2).toFixed(1) + " 秒 · 4 张候选";
+  $("m-spec").textContent = state.carrier.spec;
+  $("m-prompt").textContent = promptText();
+  render();
+  addLedger();
+}
+
+function promptText(){
+  var mn = MOTIFS.filter(function(m){ return state.activeMotifs.indexOf(m.key) >= 0; }).map(function(m){ return m.label; });
+  var arr = [
+    "场合:" + (state.kw || state.scene.label),
+    "配色:" + palSummary(),
+    "主图案:" + state.main.label,
+    "意象:" + (mn.join("+") || "系统搭配"),
+    "形式:" + state.form.label,
+    (state.majors.length ? "专业:" + state.majors.map(function(k){
+      return MAJORS.filter(function(m){ return m.key === k; })[0].name; }).join("+") : "专业:未选"),
+    "背面:" + bMain().label + "/" + state.backLayout,
+    "载体:" + state.carrier.label,
+    "背面:" + (state.carrier.single ? "单面无背面" : "后背大印花+弧排活动名"),
+    "原创形象/禁用第三方IP"
+  ];
+  if (state.activeMotifs.indexOf("crest") >= 0 || ["crest","crestFull"].indexOf(state.main.key) >= 0) arr.push("含校标同源元素/送印前需校方审批");
+  return arr.join("  ");
+}
+
+function artOpts(px){
+  return {
+    seed: state.seed, pal: state.pals[0], scene: state.scene,
+    motifs: state.activeMotifs, ipName: state.ipName, mono: state.carrier.mono,
+    form: state.form.key, main: state.main.key, mainLabel: state.main.label,
+    c2: state.pals[1] ? state.pals[1].main : null,
+    c3: state.pals[2] ? state.pals[2].main : null,
+    pLayout: (state.carrier.key === "poster") ? state.playout : "single",
+    majors: state.majors,
+    mainBack: bMain().key, backLayout: state.backLayout,
+    dx: state.dx, dy: state.dy, scale: state.scale,
+    abbr: (state.scene && state.scene.ip ? state.scene.ip : "潮") + "",
+    mainText: "潮", bigNum: state.bigNum,
+    sceneLabel: (state.kw || state.scene.label)
+  };
+}
+
+function render(){
+  var cv = $("art"), ctx = cv.getContext("2d");
+  if (state.face === "back") drawBack(ctx, cv.width, artOpts(cv.width));
+  else posterFront(ctx, cv.width, artOpts(cv.width));
+  var nm = $("ip-name");
+  nm.textContent = "";
+  var a = document.createElement("span"); a.textContent = state.ipName;
+  var b = document.createElement("em");
+  b.textContent = " · " + state.main.label + " · "
+    + (state.face === "back" ? "背面大印花" : state.form.label)
+    + " · " + state.carrier.label;
+  nm.appendChild(a); nm.appendChild(b);
+  $("m-spec").textContent = state.carrier.spec;
+  $("m-prompt").textContent = promptText();
+}
+
+/* SECTION: faces — 正反面切换 */
+var faceBox = $("face-tabs");
+var FACES = [
+  { key:"front", label:"正面" },
+  { key:"back",  label:"背面" }
+];
+function setFace(k){ state.face = k; $("stage").dataset.face = k; }
+function syncFaceTabs(){
+  Array.prototype.forEach.call(faceBox.children, function(x){
+    x.setAttribute("aria-selected", x.dataset.key === state.face ? "true" : "false");
+    x.style.opacity = (state.carrier.single && x.dataset.key === "back") ? .45 : 1;
+  });
+}
+function setDl(on){
+  ["btn-dl", "btn-dl-back", "btn-dl-both"].forEach(function(id){ $(id).disabled = !on; });
+}
+FACES.forEach(function(f, k){
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "tab"; b.textContent = f.label;
+  b.setAttribute("role", "tab"); b.dataset.key = f.key;
+  b.setAttribute("aria-selected", k === 0 ? "true" : "false");
+  b.addEventListener("click", function(){
+    if (state.carrier.single && f.key === "back"){
+      $("face-note").textContent = state.carrier.label + "是单面载体，没有背面版式。";
+      return;
+    }
+    setFace(f.key); syncFaceTabs(); syncFacePanels();
+    $("face-note").textContent = f.key === "back"
+      ? "背面为后背大印花：弧排活动名 + 主图案 + 大年份 + 校名校训。"
+      : "衣服与帆布袋支持背面；海报与徽章为单面。";
+    if (state.result) render();
+  });
+  faceBox.appendChild(b);
+});
+
+/* 位置与大小：在印刷区坐标系内做位移与缩放，预览与导出比例一致 */
+
+/* SECTION: poster layout — 海报多区块版式（三段式 / 宫格拼版） */
+var PAYOUTS = [
+  { key:"single", label:"单图居中", note:"整块主视觉，留白最多" },
+  { key:"tri",    label:"三段式",   note:"校名条 + 主图 + 大标题 + 信息条 + 色条" },
+  { key:"grid",   label:"宫格拼版", note:"2×2 重复主视觉，撞色描边，适合系列海报" }
+];
+var playoutBox = $("playout-chips");
+function syncPlayoutChips(){
+  Array.prototype.forEach.call(playoutBox.children, function(x){
+    x.setAttribute("aria-pressed", x.dataset.key === state.playout ? "true" : "false");
+  });
+  var cur = PAYOUTS.filter(function(p){ return p.key === state.playout; })[0] || PAYOUTS[0];
+  $("playout-note").textContent = cur.label + " · " + cur.note;
+}
+PAYOUTS.forEach(function(p){
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "chip mini"; b.dataset.key = p.key;
+  b.textContent = p.label; b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", function(){
+    state.playout = p.key; syncPlayoutChips();
+    if (state.result) render();
+  });
+  playoutBox.appendChild(b);
+});
+syncPlayoutChips();
+
+function posterFront(ctx, S, o){
+  if (o.pLayout === "single"){ drawArt(ctx, S, o); return; }
+  var pm = o.pal.main, pa = o.pal.aux, c2 = o.c2 || pa, c3 = o.c3 || pa;
+  var light = !!o.pal.light, u = S / 100;
+  var dark = light ? "#1A2233" : "#F5F7FA", ink2 = light ? "#1A2233" : "#0B1020";
+  var unit = document.createElement("canvas");
+  unit.width = S; unit.height = S;
+  drawArt(unit.getContext("2d"), S, o);   /* 位移与缩放已在 drawArt 内部处理，避免重复施加 */
+
+  ctx.save();
+  ctx.fillStyle = light ? o.pal.deep : "#0B1020";
+  ctx.fillRect(0, 0, S, S);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  var title = (o.sceneLabel || "HDU").slice(0, 8);
+  var MONO = "ui-monospace, Menlo, Consolas, monospace";
+
+  if (o.pLayout === "grid"){
+    var g = S / 2, off = 2.2 * u;
+    for (var i = 0; i < 4; i++){
+      var x = (i % 2) * g, y = Math.floor(i / 2) * g;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x + off, y + off, g - 2 * off, g - 2 * off); ctx.clip();
+      ctx.drawImage(unit, x + off, y + off, g - 2 * off, g - 2 * off);
+      ctx.restore();
+      ctx.strokeStyle = (i % 2 ? c2 : pm); ctx.lineWidth = 1.5 * u;
+      ctx.strokeRect(x + off, y + off, g - 2 * off, g - 2 * off);
+    }
+    ctx.fillStyle = c3; ctx.fillRect(0, S * 0.918, S, S * 0.082);
+    ctx.fillStyle = ink2;
+    ctx.font = "700 " + (3.1 * u).toFixed(1) + "px " + MONO;
+    ctx.fillText((o.sceneLabel || "HDU").toUpperCase() + "  ·  HANGZHOU DIANZI UNIVERSITY", S / 2, S * 0.959);
+  } else {
+    ctx.fillStyle = pm; ctx.fillRect(0, 0, S, S * 0.135);
+    ctx.fillStyle = dark;
+    ctx.font = "700 " + (3.3 * u).toFixed(1) + "px " + MONO;
+    ctx.fillText("HANGZHOU DIANZI UNIVERSITY", S / 2, S * 0.068);
+    ctx.drawImage(unit, S * 0.26, S * 0.185, S * 0.48, S * 0.48);
+    ctx.strokeStyle = c2; ctx.lineWidth = 1.4 * u;
+    ctx.strokeRect(S * 0.26, S * 0.185, S * 0.48, S * 0.48);
+    ctx.fillStyle = dark;
+    ctx.font = "700 " + (11 * u).toFixed(1) + "px sans-serif";
+    ctx.fillText(title, S / 2, S * 0.745);
+    ctx.fillStyle = c2; ctx.fillRect(S * 0.36, S * 0.788, S * 0.28, 1.8 * u);
+    ctx.fillStyle = pa;
+    ctx.font = "600 " + (2.9 * u).toFixed(1) + "px " + MONO;
+    ctx.fillText("EST. 1956  ·  笃学力行  守正求新", S / 2, S * 0.838);
+    ctx.fillStyle = c3; ctx.fillRect(0, S * 0.895, S, S * 0.105);
+    ctx.fillStyle = ink2;
+    ctx.font = "700 " + (3.8 * u).toFixed(1) + "px " + MONO;
+    ctx.fillText("HDU · 2026", S / 2, S * 0.948);
+  }
+  ctx.textBaseline = "alphabetic";
+  ctx.restore();
+}
+
+/* SECTION: back selectors — 背面可独立选主图案与版式 */
+var BACK_LAYOUTS = [
+  { key:"tri",    label:"后背大印花", note:"弧排活动名 + 主图案 + 大年份 + 校名校训" },
+  { key:"center", label:"居中单图",   note:"只放主图案，干净利落" },
+  { key:"band",   label:"横条腰封",   note:"中间一条色带 + 主图案压在上面" }
+];
+var backMainBox = $("back-main-chips"), backLayoutBox = $("back-layout-chips");
+function bMain(){ return state.backMain || state.main; }
+function syncBackChips(){
+  Array.prototype.forEach.call(backMainBox.children, function(x){
+    x.setAttribute("aria-pressed", (state.backMain ? state.backMain.key : "follow") === x.dataset.key ? "true" : "false");
+  });
+  Array.prototype.forEach.call(backLayoutBox.children, function(x){
+    x.setAttribute("aria-pressed", x.dataset.key === state.backLayout ? "true" : "false");
+  });
+  var cur = BACK_LAYOUTS.filter(function(b){ return b.key === state.backLayout; })[0] || BACK_LAYOUTS[0];
+  $("back-note").textContent = "背面 " + bMain().label + " · " + cur.label + " · " + cur.note;
+}
+(function buildBackChips(){
+  [{ key:"follow", label:"与正面相同" }].concat(MAINS).forEach(function(m){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip mini"; b.dataset.key = m.key;
+    b.textContent = m.label; b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", function(){
+      state.backMain = (m.key === "follow") ? null : m;
+      syncBackChips(); if (state.result) render();
+    });
+    backMainBox.appendChild(b);
+  });
+  BACK_LAYOUTS.forEach(function(bl){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip mini"; b.dataset.key = bl.key;
+    b.textContent = bl.label; b.setAttribute("aria-pressed", bl.key === "tri" ? "true" : "false");
+    b.addEventListener("click", function(){
+      state.backLayout = bl.key; syncBackChips(); if (state.result) render();
+    });
+    backLayoutBox.appendChild(b);
+  });
+  syncBackChips();
+})();
+
+/* SECTION: back — 背面（后背大印花）版式 */
+function drawBack(ctx, size, o){
+  var rng = rngOf(o.seed);
+  var pm = o.pal.main, pa = o.pal.aux, deep = o.pal.deep, light = !!o.pal.light;
+  var mono = !!o.mono;
+  var txt = mono ? pm : (o.pal.ink || "#F5F7FA");
+  var soft = light ? "#DCD2BC" : "#16223B";
+  var S = size, u = S / 100;
+  function C(c){ return mono ? pm : c; }
+
+  ctx.save();
+  ctx.clearRect(0, 0, S, S);
+  ctx.fillStyle = mono ? "#FFFFFF" : (light ? deep : "#0B1020");
+  ctx.fillRect(0, 0, S, S);
+
+  if (o.backLayout === "band"){
+    ctx.fillStyle = C(pm); ctx.globalAlpha = mono ? .18 : .9;
+    ctx.fillRect(0, S*0.40, S, S*0.24); ctx.globalAlpha = 1;
+  }
+
+  var cx = S/2, cy = S*(o.backLayout === "center" ? 0.50 : 0.50), R = 13.5*u;
+
+  /* 顶部沿弧：活动名 */
+  var label = (o.sceneLabel || "HANGZHOU DIANZI UNIVERSITY").toUpperCase();
+  var chars = Array.prototype.slice.call(label, 0, 22);
+  var rr = S*0.40, span = Math.PI * 0.86;
+  ctx.fillStyle = C(mono ? pm : pa);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "700 " + (3.2*u).toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace";
+  for (var q = 0; q < chars.length; q++){
+    var an = -Math.PI/2 - span/2 + span * (q + 0.5) / chars.length;
+    ctx.save(); ctx.rotate(an); ctx.translate(0, -rr); ctx.fillText(chars[q], 0, 0); ctx.restore();
+  }
+
+  /* 中部：沿用正面选定的主图案 */
+  var mk = o.mainBack || o.main;
+  if (mk === "char")            drawMainChar(ctx, S, u, cx, cy, R, o, C, rng, "back", mono, pm, pa);
+  else if (mk === "crest")      drawMainCrest(ctx, S, u, cx, cy, R, C, pm, pa, "back", mono);
+  else if (mk === "crestFull")  drawSchoolEmblem(ctx, S, u, cx, cy, R * 1.8, C, pm, pa, mono, false);
+  else if (mk === "seal")       drawMainSeal(ctx, S, u, cx, cy, R, C, pm, pa, "潮", "back", mono);
+  else if (mk === "chip")       drawMainChip(ctx, S, u, cx, cy, R, C, pm, pa, "back", mono);
+  else if (mk === "shield")     drawMainShield(ctx, S, u, cx, cy, R, C, pm, pa, txt, mono, o.abbr);
+  else if (mk === "monogram")   drawMainMonogram(ctx, S, u, cx, cy, R, C, pm, pa, txt, mono);
+  else if (mk === "landmark")   drawMainLandmark(ctx, S, u, cx, cy, R, C, pm, pa, txt, mono, soft);
+  else if (mk === "tide")       drawMainTide(ctx, S, u, cx, cy, R, C, pm, pa, txt, mono, o.bigNum || "70");
+  else                          drawMainWave(ctx, S, u, cx, cy, R, C, pm, pa, o, rng, "back", mono);
+
+  /* 底部：大年份 + 校名 + 校训 */
+  if (o.majors && o.majors.length) drawMajorRing(ctx, S, u, o.majors, C(mono ? pm : pa), S*0.40, S*0.052);
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = C(mono ? pm : txt);
+  ctx.font = "700 " + (9.4*u).toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace";
+  ctx.fillText("2026", cx, S*0.805);
+  ctx.strokeStyle = C(pa); ctx.lineWidth = 1.1*u; ctx.globalAlpha = .8;
+  ctx.beginPath(); ctx.moveTo(S*0.30, S*0.822); ctx.lineTo(S*0.70, S*0.822); ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = C(mono ? pm : pa);
+  ctx.font = "600 " + (2.9*u).toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace";
+  ctx.fillText("HANGZHOU DIANZI UNIVERSITY", cx, S*0.872);
+  ctx.font = "600 " + (3.1*u).toFixed(1) + "px sans-serif";
+  ctx.fillText("笃学力行 · 守正求新", cx, S*0.928);
+  ctx.restore();
+}
+
+/* SECTION: export — 正面 / 背面 / 正反面套图 */
+function paintPrint(ctx, px, face){
+  if (face === "back") drawBack(ctx, px, artOpts(px));
+  else posterFront(ctx, px, artOpts(px));
+}
+function framePrint(cv, px, pad, face){
+  var ctx = cv.getContext("2d");
+  ctx.fillStyle = "#0B1020"; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.strokeStyle = "#F1786E"; ctx.lineWidth = Math.max(1, px * .0016);
+  ctx.setLineDash([px*.012, px*.012]);
+  ctx.strokeRect(pad, pad, px, px);
+  ctx.setLineDash([]);
+  ctx.strokeStyle = "#6E9BD8";
+  var m = px * .03;
+  [[0,0,1,1],[1,0,-1,1],[0,1,1,-1],[1,1,-1,-1]].forEach(function(c){
+    var x = c[0] ? pad + px : pad, y = c[1] ? pad + px : pad;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + c[2]*m, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + c[3]*m); ctx.stroke();
+  });
+  ctx.save(); ctx.translate(pad, pad); paintPrint(ctx, px, face); ctx.restore();
+  ctx.fillStyle = "#7D8AA6";
+  ctx.font = Math.round(px * .022) + "px ui-monospace, Menlo, Consolas, monospace";
+  ctx.textAlign = "left";
+  ctx.fillText(promptText(), pad, pad + px + Math.round(pad*.62));
+  ctx.textAlign = "right";
+  ctx.fillText((face === "back" ? "BACK" : "FRONT") + "  seed " + state.seed + "  "
+    + state.carrier.label + "  " + px + "px", pad + px, pad + px + Math.round(pad*.62));
+}
+function saveCanvas(cv, name){
+  var a = document.createElement("a");
+  a.href = cv.toDataURL("image/png");
+  a.download = name.replace(/[\s/\\]/g, "-");
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  $("hint-stage").textContent = "已导出 " + name.replace(/[\s/\\]/g, "-") + "（本地演示版本）。";
+}
+function baseName(faceTag, px){
+  return ["杭电IP", state.kw || state.scene.label,
+          state.pals.map(function(p){ return p.name; }).join("-"), state.main.label,
+          state.form.label, faceTag, "seed" + state.seed, px + "px"].join("_") + ".png";
+}
+function doExport(which){
+  if (!state.result) return;
+  if (which === "both"){
+    if (state.carrier.single){
+      $("hint-stage").textContent = state.carrier.label + "是单面载体，导出正面即可。";
+      return;
+    }
+    var px = Math.max(560, (parseInt($("dpi").value, 10) || 1024) - 240);
+    var pad = Math.round(px * .085);
+    var one = document.createElement("canvas");
+    one.width = px + pad*2; one.height = px + pad*2;
+    var cv = document.createElement("canvas");
+    cv.width = (px + pad*2) * 2 + 40; cv.height = px + pad*2 + 70;
+    var g = cv.getContext("2d");
+    g.fillStyle = "#0B1020"; g.fillRect(0, 0, cv.width, cv.height);
+    framePrint(one, px, pad, "front"); g.drawImage(one, 0, 0);
+    framePrint(one, px, pad, "back");  g.drawImage(one, px + pad*2 + 40, 0);
+    g.fillStyle = "#6E9BD8";
+    g.font = Math.round(px*.03) + "px ui-monospace, Menlo, Consolas, monospace";
+    g.fillText("FRONT", pad, px + pad + 46);
+    g.fillText("BACK", px + pad*2 + 40 + pad, px + pad + 46);
+    g.fillStyle = "#7D8AA6";
+    g.font = Math.round(px*.02) + "px ui-monospace, Menlo, Consolas, monospace";
+    g.fillText(promptText(), pad, px + pad*2 + 62);
+    saveCanvas(cv, baseName("正反面", px + pad*2));
+    return;
+  }
+  var px2 = parseInt($("dpi").value, 10) || 1024;
+  var pad2 = Math.round(px2 * .085);
+  var cv2 = document.createElement("canvas");
+  cv2.width = px2 + pad2*2; cv2.height = px2 + pad2*2;
+  framePrint(cv2, px2, pad2, which);
+  saveCanvas(cv2, baseName(which === "back" ? "背面" : "正面", px2));
+}
+$("btn-dl").addEventListener("click", function(){ doExport("front"); });
+$("btn-dl-back").addEventListener("click", function(){ doExport("back"); });
+$("btn-dl-both").addEventListener("click", function(){ doExport("both"); });
+
+/* SECTION: ledger */
+function loadLedger(){
+  try { return JSON.parse(localStorage.getItem(STORE_KEY) || "[]"); } catch(e){ return []; }
+}
+function saveLedger(list){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(list.slice(0, 200))); } catch(e){}
+}
+function addLedger(){
+  var list = loadLedger();
+  list.unshift({
+    t: new Date().toLocaleString("zh-CN", { hour12:false }),
+    prompt: promptText(),
+    seed: state.seed,
+    ip: state.ipName,
+    carrier: state.carrier.label,
+    palette: palSummary(),
+    model: "wan2.6-t2i (prototype)"
+  });
+  saveLedger(list); drawLedger();
+}
+function drawLedger(){
+  var list = loadLedger(), body = $("ledger-body");
+  while (body.firstChild) body.removeChild(body.firstChild);
+  $("lg-empty").style.display = list.length ? "none" : "block";
+  var tpl = $("tpl-row");
+  list.slice(0, 40).forEach(function(r, i){
+    var frag = tpl.content.cloneNode(true);
+    var tr = frag.querySelector("tr");
+    tr.querySelector('[data-f="t"]').textContent = r.t;
+    tr.querySelector('[data-f="p"]').textContent = r.prompt;
+    tr.querySelector('[data-f="s"]').textContent = r.seed;
+    tr.querySelector('[data-a="use"]').dataset.i = i;
+    tr.querySelector('[data-a="del"]').dataset.i = i;
+    tr.querySelector('[data-a="use"]').addEventListener("click", function(){
+      var rec = loadLedger()[this.dataset.i]; if (!rec) return;
+      $("kw").value = (rec.prompt.split("  ")[0] || "").replace("场合:", "");
+      state.kw = $("kw").value;
+      var pk = rec.palette;
+      Array.prototype.forEach.call(palBox.children, function(x){
+        var on = x.textContent.indexOf(pk) === 0;
+        pressChip(x, on);
+        var idx = Array.prototype.indexOf.call(palBox.children, x);
+        if (on){ state.pals = [PALETTES[idx]]; state.pal = state.pals[0]; renderPalChips(); }
+      });
+      checkWord();
+      $("hint-stage").textContent = "已复用该条设置，点「一键生成」重跑一次。";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    tr.querySelector('[data-a="del"]').addEventListener("click", function(){
+      var list2 = loadLedger(); list2.splice(this.dataset.i, 1); saveLedger(list2); drawLedger();
+    });
+    body.appendChild(frag);
+  });
+}
+$("btn-export-ledger").addEventListener("click", function(){
+  var list = loadLedger();
+  if (!list.length){ $("hint-stage").textContent = "台账为空，先生成一次再导出。"; return; }
+  var blob = new Blob([JSON.stringify(list, null, 2)], { type: "application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "杭电IP生成台账_" + Date.now() + ".json";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+});
+$("btn-clear-ledger").addEventListener("click", function(){
+  saveLedger([]); drawLedger();
+});
+
+/* SECTION: utils */
+function syncMainChip(){
+  Array.prototype.forEach.call(mainBox.children, function(x, i){ pressChip(x, MAINS[i].key === state.main.key); });
+  $("main-desc").textContent = state.main.label + " · " + state.main.note;
+}
+function syncFormChip(){
+  Array.prototype.forEach.call(formBox.children, function(x, i){ pressChip(x, FORMS[i].key === state.form.key); });
+  $("form-desc").textContent = state.form.label + " · " + state.form.note;
+}
+$("btn-demo").addEventListener("click", function(){
+  $("kw").value = "校庆市集"; state.kw = "校庆市集";
+  pickScene(SCENES[3], sceneBox.children[3]);
+  var wantKeys = ["crest","wave","y956"];
+  state.motifs = wantKeys.slice();
+  Array.prototype.forEach.call(motifBox.children, function(b){ pressChip(b, wantKeys.indexOf(b.dataset.key) >= 0); });
+  state.main = MAINS[1]; state.form = FORMS[0];
+  syncMainChip(); syncFormChip();
+  $("hint-stage").textContent = "示例已载入（校标纹章主图案），点「一键生成原创形象」。";
+  $("hint-stage").className = "hint";
+});
+$("btn-reset").addEventListener("click", function(){
+  $("kw").value = ""; state.kw = ""; state.scene = null; state.motifs = []; state.result = null;
+  state.main = MAINS[0]; state.form = FORMS[0];
+  state.pals = [PALETTES[0]]; state.majors = [];
+  state.backMain = null; state.backLayout = "tri";
+  state.dx = 0; state.dy = 0; state.scale = 100;
+  if (typeof renderMajors === "function") renderMajors();
+  if (typeof syncBackChips === "function") syncBackChips();
+  if (typeof renderPalChips === "function") renderPalChips();
+  if (typeof syncTransformUI === "function") syncTransformUI();
+  Array.prototype.forEach.call(sceneBox.children, function(b){ pressChip(b, false); });
+  Array.prototype.forEach.call(motifBox.children, function(b){ pressChip(b, false); });
+  syncMainChip(); syncFormChip();
+  $("stage-empty").style.display = "block";
+  $("ip-name").textContent = "还没有生成结果";
+  $("m-prompt").textContent = "—"; $("m-cost").textContent = "—"; $("m-spec").textContent = "—";
+  $("hint-seed").textContent = "随机种子：未生成";
+  $("btn-reroll").disabled = true; setDl(false);
+  [1,2,3].forEach(function(n){ setGate(n, "idle", "待触发"); });
+  $("prog-bar").style.width = "0%";
+  var ctx = $("art").getContext("2d"); ctx.clearRect(0, 0, $("art").width, $("art").height);
+  $("hint-stage").textContent = "已清空，可重新填。";
+  $("hint-stage").className = "hint";
+});
+
+/* SECTION: v8 ui wiring — 专业 chips / 位置大小滑杆 / 背面面板显隐 */
+var majorBox = $("major-chips");
+function renderMajors(){
+  Array.prototype.forEach.call(majorBox.children, function(x){
+    x.setAttribute("aria-pressed", state.majors.indexOf(x.dataset.key) >= 0 ? "true" : "false");
+  });
+  $("major-note").textContent = state.majors.length
+    ? "已选 " + state.majors.length + " 个专业：" + state.majors.map(function(k){
+        return MAJORS.filter(function(m){ return m.key === k; })[0].name; }).join("、")
+    : "可多选，围绕主图案排一圈学院符号；不选则不出。";
+}
+MAJORS.forEach(function(mj){
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "chip mini"; b.dataset.key = mj.key;
+  b.textContent = mj.name; b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", function(){
+    var i = state.majors.indexOf(mj.key);
+    if (i >= 0) state.majors.splice(i, 1);
+    else if (state.majors.length >= 6){ $("major-note").textContent = "一圈最多排 6 个专业，先取消一个再换。"; return; }
+    else state.majors.push(mj.key);
+    renderMajors(); if (state.result) render();
+  });
+  majorBox.appendChild(b);
+});
+renderMajors();
+
+function syncTransformUI(){
+  $("tf-x").value = state.dx; $("tf-y").value = state.dy; $("tf-s").value = state.scale;
+  $("tf-note").textContent = "当前面（" + (state.face === "back" ? "背面" : "正面") + "）位移 "
+    + state.dx + " / " + state.dy + "，缩放 " + state.scale + "%。左右调节只作用于这一面。";
+}
+function bindTf(id, key, int){
+  var el = $(id);
+  if (!el) return;
+  el.addEventListener("input", function(){
+    state[key] = parseInt(this.value, 10);
+    syncTransformUI(); if (state.result) render();
+  });
+}
+bindTf("tf-x", "dx"); bindTf("tf-y", "dy"); bindTf("tf-s", "scale");
+if ($("tf-reset")) $("tf-reset").addEventListener("click", function(){
+  state.dx = 0; state.dy = 0; state.scale = 100; syncTransformUI(); if (state.result) render();
+});
+function syncFacePanels(){
+  var bb = $("back-box");
+  if (bb) bb.style.display = (state.face === "back" && !state.carrier.single) ? "" : "none";
+  syncTransformUI();
+}
+
+syncFacePanels();
+drawLedger();
+</script>
+</body>
+</html>
